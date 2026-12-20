@@ -1,0 +1,97 @@
+import json
+
+from fabra_subs.subtitles import Layout, Word, build_cues, to_json, to_srt, to_txt, to_vtt, wrap_lines
+
+
+def words(spec):
+    """spec: [(text, start, end), ...]"""
+    return [Word(t, s, e) for t, s, e in spec]
+
+
+def test_srt_timestamps_and_numbering():
+    cues = build_cues(words([("bon", 0.0, 0.3), ("dia", 0.35, 0.7), ("a", 5.0, 5.1), ("tothom", 5.15, 5.6)]))
+    srt = to_srt(cues)
+    assert srt.startswith("1\n00:00:00,000 --> 00:00:01,000\nbon dia\n")
+    assert "2\n00:00:05,000 --> 00:00:06,000\na tothom\n" in srt
+
+
+def test_vtt_header_and_dot_separator():
+    vtt = to_vtt(build_cues(words([("hola", 3661.5, 3662.0)])))
+    assert vtt.startswith("WEBVTT\n")
+    assert "01:01:01.500 --> 01:01:02.500" in vtt
+
+
+def test_gap_opens_new_cue():
+    cues = build_cues(words([("una", 0, 0.3), ("dues", 0.4, 0.7), ("tres", 2.0, 2.3)]))
+    assert [c.text for c in cues] == ["una dues", "tres"]
+
+
+def test_duration_limit():
+    ws = [Word(f"p{i}", i * 0.5, i * 0.5 + 0.4) for i in range(30)]
+    cues = build_cues(ws, Layout(max_duration=6.0))
+    assert all(c.end - c.start <= 6.0 + 1e-9 for c in cues)
+    assert sum(len(c.words) for c in cues) == 30
+
+
+def test_char_limit_and_wrapping():
+    text = "el model fabra transcriu en català amb una taxa d'error molt baixa a la majoria de conjunts"
+    ws = [Word(t, i * 0.2, i * 0.2 + 0.15) for i, t in enumerate(text.split())]
+    layout = Layout(max_chars=42, max_lines=2, max_duration=60)
+    cues = build_cues(ws, layout)
+    for c in cues:
+        lines = wrap_lines(c.text, 42, 2)
+        assert len(lines) <= 2
+        assert all(len(line) <= 42 for line in lines)
+    assert " ".join(c.text for c in cues) == text
+
+
+def test_wrap_balances_lines():
+    lines = wrap_lines("aquesta és una frase prou llarga per ocupar dues línies", 42, 2)
+    assert len(lines) == 2
+    assert abs(len(lines[0]) - len(lines[1])) <= 8
+
+
+def test_cues_never_overlap_and_min_duration():
+    cues = build_cues(words([("a", 0.0, 0.05), ("b", 0.9, 0.95), ("c", 1.1, 1.15)]), Layout(max_gap=0.5))
+    for a, b in zip(cues, cues[1:]):
+        assert a.end <= b.start
+    assert cues[-1].end - cues[-1].start >= 1.0 - 1e-9
+
+
+def test_txt_paragraphs():
+    cues = build_cues(words([("primer", 0, 0.5), ("segon", 10, 10.5)]))
+    assert to_txt(cues) == "primer\n\nsegon\n"
+
+
+def test_json_roundtrip():
+    data = json.loads(to_json(build_cues(words([("això", 1.0, 1.4)])), model="m"))
+    assert data["model"] == "m"
+    assert data["segments"][0]["text"] == "això"
+    assert data["segments"][0]["words"][0] == {"text": "això", "start": 1.0, "end": 1.4}
+
+
+def test_empty():
+    assert to_srt(build_cues([])) == ""
+    assert to_txt(build_cues([])) == ""
+
+
+def test_wrap_single_long_word():
+    w = "x" * 60
+    assert wrap_lines(w, 42, 2) == [w]
+    assert w in to_srt(build_cues([Word(w, 0, 1)]))
+
+
+def test_no_overlap_when_next_cue_starts_right_after():
+    # cas real vist amb NeMo: l'últim mot d'un tros i el primer del següent gairebé es toquen
+    cues = build_cues(words([("a", 11.92, 11.96), ("b", 12.0, 12.4), ("c", 12.5, 12.6)]),
+                      Layout(max_gap=0.01))
+    for x, y in zip(cues, cues[1:]):
+        assert x.start < x.end <= y.start
+
+
+def test_words_with_identical_times_still_give_valid_cues():
+    ws = [Word("paraula", 33.38, 33.38) for _ in range(20)]
+    cues = build_cues(ws)
+    assert sum(len(c.words) for c in cues) == 20
+    for x, y in zip(cues, cues[1:]):
+        assert x.start < x.end <= y.start

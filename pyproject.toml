@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fabra-subs"
+version = "0.1.0"
+description = "Subtítols en català (SRT, VTT, TXT, JSON) per a àudio i vídeo amb el model FABRA STT"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Unai Palma" }]
+requires-python = ">=3.10"
+keywords = ["catalan", "català", "asr", "speech-to-text", "subtitles", "srt", "vtt", "nemo"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+  "Natural Language :: Catalan",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+  "numpy",
+  "huggingface_hub",
+  "nemo_toolkit[asr]>=2.1",
+  # torch 2.16 ha tret torch.jit.script i NeMo (2.7 i 3.0) deixa de carregar
+  "torch<2.16",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+fabra-subs = "fabra_subs.cli:main"
+
+[project.urls]
+Model = "https://huggingface.co/palmaunai/fabra-stt-ca-conformer-transducer-large-v1"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fabra_subs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
