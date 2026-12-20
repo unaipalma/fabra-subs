@@ -33,7 +33,7 @@ sudo apt install ffmpeg        # Debian/Ubuntu
 brew install ffmpeg            # macOS
 
 # fabra-subs
-pip install git+https://github.com/floppystudiodev/fabra-subs
+pip install git+https://github.com/unaipalma/fabra-subs
 ```
 
 La primera vegada baixa el model de Hugging Face (uns 500 MB) i el desa a la memòria cau.
@@ -115,7 +115,7 @@ print(to_srt(build_cues(words)))
 ## Desenvolupament
 
 ```bash
-git clone https://github.com/floppystudiodev/fabra-subs && cd fabra-subs
+git clone https://github.com/unaipalma/fabra-subs && cd fabra-subs
 pip install -e ".[test]"
 pytest
 ```
