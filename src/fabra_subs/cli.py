@@ -28,6 +28,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="fitxer .nemo local o repo de Hugging Face (`usuari/repo` o `usuari/repo:fitxer.nemo`). "
                         "Per defecte: FABRA STT v1")
     p.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="dispositiu (per defecte: auto)")
+    p.add_argument("--decoding", default="greedy", choices=["greedy", "greedy_batch"],
+                   help="descodificació del RNNT (per defecte: greedy). greedy_batch és més ràpida, "
+                        "però a NeMo 3.1 té un error que espatlla la transcripció de FABRA")
     p.add_argument("--batch-size", type=int, default=8, help="trossos per lot (per defecte: 8)")
     p.add_argument("--chunk", type=float, default=20.0,
                    help="durada màxima en segons de cada tros que es passa al model (per defecte: 20)")
@@ -77,11 +80,11 @@ def main(argv: list[str] | None = None) -> int:
     model_name = args.model or DEFAULT_MODEL
     say(f"· carregant el model {model_name}…")
     try:
-        asr = Transcriber(model_name, device=args.device)
+        asr = Transcriber(model_name, device=args.device, decoding=args.decoding)
     except Exception as e:
         log(f"error: no he pogut carregar el model: {e}")
         return 1
-    say(f"· model a punt ({asr.device})")
+    say(f"· model a punt ({asr.device}, descodificació {asr.decoding})")
 
     layout = Layout(max_chars=args.max_chars, max_lines=args.max_lines, max_duration=args.max_duration)
     failures = 0

@@ -32,7 +32,7 @@ def resolve_model_path(model: str) -> str:
 
 
 class Transcriber:
-    def __init__(self, model: str = DEFAULT_MODEL, device: str = "auto"):
+    def __init__(self, model: str = DEFAULT_MODEL, device: str = "auto", decoding: str = "greedy"):
         import logging
 
         # NeMo és molt xerraire en carregar; deixem només els errors
@@ -59,6 +59,7 @@ class Transcriber:
         path = resolve_model_path(model)
         self.model = nemo_asr.models.ASRModel.restore_from(path, map_location=device)
         self.model.eval()
+        self.decoding = set_decoding_strategy(self.model, decoding)
         try:
             self.frame_seconds = float(
                 self.model.cfg.preprocessor.window_stride * self.model.encoder.subsampling_factor
@@ -109,6 +110,32 @@ class Transcriber:
                 if progress:
                     progress(done, len(chunks))
         return finalize_word_ends(words), exact
+
+
+def set_decoding_strategy(model, strategy: str) -> str:
+    """Força l'estratègia de descodificació del RNNT.
+
+    Per defecte fem servir «greedy» (frase a frase): a NeMo 3.1 la «greedy_batch»
+    té un error que amb FABRA dona molt més WER o peta. És una mica més lenta,
+    però el resultat és el bo. Torna l'estratègia que ha quedat activa.
+    """
+    import copy
+
+    from omegaconf import open_dict
+
+    cfg = getattr(model.cfg, "decoding", None)
+    if cfg is None or not hasattr(model, "change_decoding_strategy"):
+        return "desconeguda"
+    if cfg.get("strategy") == strategy:
+        return strategy
+    cfg = copy.deepcopy(cfg)
+    with open_dict(cfg):
+        cfg.strategy = strategy
+    try:
+        model.change_decoding_strategy(cfg, verbose=False)
+    except TypeError:  # versions sense `verbose`
+        model.change_decoding_strategy(cfg)
+    return strategy
 
 
 def _batched(items: list, n: int) -> Iterable[list]:

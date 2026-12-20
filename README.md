@@ -68,6 +68,7 @@ fabra-subs video.mp4 --device cuda
 | `--overwrite` | | sobreescriu fitxers que ja existeixen |
 | `-m, --model` | FABRA STT v1 | fitxer `.nemo` local o repo de HF (`usuari/repo` o `usuari/repo:fitxer.nemo`) |
 | `--device` | `auto` | `auto`, `cpu` o `cuda` |
+| `--decoding` | `greedy` | `greedy` o `greedy_batch` (més ràpida, però vegeu les limitacions) |
 | `--batch-size` | `8` | trossos per lot; abaixa'l si et quedes sense memòria |
 | `--chunk` | `20` | segons màxims per tros (5–30) |
 | `--max-chars` | `42` | caràcters per línia |
@@ -109,7 +110,10 @@ print(to_srt(build_cues(words)))
 - No és en directe: processa fitxers.
 - Si la teva versió de NeMo no dona temps per paraula, l'eina ho avisa i reparteix els temps dins de cada tros
   (aproximat). Amb `nemo_toolkit>=2.1` no passa.
-- Provat amb NeMo 2.7.3 + PyTorch 2.8 i NeMo 3.0 + PyTorch 2.15. PyTorch 2.16 trenca NeMo, per això el
+- Per defecte la descodificació és `greedy`. A NeMo 3.1 la `greedy_batch` (la que porta el model de sèrie) té un
+  error que amb FABRA dona molt més WER o peta. Si fas servir una altra versió de NeMo i vols anar més ràpid, prova
+  `--decoding greedy_batch` i compara.
+- Provat amb NeMo 2.7.3 + PyTorch 2.8, i amb NeMo 3.0 i 3.1 + PyTorch 2.15. PyTorch 2.16 trenca NeMo, per això el
   `pyproject.toml` el limita a `torch<2.16`.
 
 ## Desenvolupament
