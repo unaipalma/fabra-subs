@@ -95,3 +95,11 @@ def test_words_with_identical_times_still_give_valid_cues():
     assert sum(len(c.words) for c in cues) == 20
     for x, y in zip(cues, cues[1:]):
         assert x.start < x.end <= y.start
+
+
+def test_cue_breaks_when_lines_cannot_fit():
+    # cas real amb FABRA: 83 caràcters en total, però no hi ha cap tall que deixi dues línies de ≤42
+    text = "l'absolutisme al republicanisme nacionalisme i la creença que el país pertany al"
+    ws = [Word(t, i * 0.2, i * 0.2 + 0.15) for i, t in enumerate(text.split())]
+    for c in build_cues(ws, Layout(max_duration=60)):
+        assert all(len(line) <= 42 for line in wrap_lines(c.text, 42, 2))

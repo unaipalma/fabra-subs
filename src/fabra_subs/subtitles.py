@@ -44,7 +44,11 @@ def build_cues(words: list[Word], layout: Layout | None = None) -> list[Cue]:
         if current is not None:
             new_len = len(current.text) + 1 + len(w.text)
             gap = w.start - current.end
-            too_long = new_len > limit
+            too_long = new_len > limit or (
+                new_len > layout.max_chars
+                and any(len(line) > layout.max_chars
+                        for line in wrap_lines(f"{current.text} {w.text}", layout.max_chars, layout.max_lines))
+            )
             too_slow = w.end - current.start > layout.max_duration
             if gap > layout.max_gap or too_long or too_slow:
                 cues.append(current)

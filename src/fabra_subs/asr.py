@@ -45,12 +45,7 @@ class Transcriber:
                 "Falta NeMo. Instal·la'l amb `pip install \"nemo_toolkit[asr]\"`."
             ) from e
 
-        try:  # el logger de NeMo escriu a stdout: el silenciem perquè --stdout quedi net
-            from nemo.utils import logging as nemo_logging
-
-            nemo_logging.setLevel(logging.ERROR)
-        except Exception:
-            pass
+        _quiet_nemo()
 
         if device == "auto":
             device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -59,6 +54,7 @@ class Transcriber:
         path = resolve_model_path(model)
         self.model = nemo_asr.models.ASRModel.restore_from(path, map_location=device)
         self.model.eval()
+        _quiet_nemo()
         self.decoding = set_decoding_strategy(self.model, decoding)
         try:
             self.frame_seconds = float(
@@ -110,6 +106,34 @@ class Transcriber:
                 if progress:
                     progress(done, len(chunks))
         return finalize_word_ends(words), exact
+
+
+class _OnlyErrors:
+    """Filtre de logging: deixa passar només errors."""
+
+    def filter(self, record) -> bool:
+        import logging
+
+        return record.levelno >= logging.ERROR
+
+
+def _quiet_nemo() -> None:
+    """NeMo és molt xerraire i, a més, transcribe() torna a posar el nivell a WARNING.
+
+    Per això, a més de baixar el nivell, hi posem un filtre, que sobreviu als
+    canvis de nivell que fa NeMo pel seu compte.
+    """
+    import logging
+
+    try:
+        from nemo.utils import logging as nemo_logging
+
+        nemo_logging.setLevel(logging.ERROR)
+        logger = getattr(nemo_logging, "_logger", None)
+        if logger is not None and not any(isinstance(f, _OnlyErrors) for f in logger.filters):
+            logger.addFilter(_OnlyErrors())
+    except Exception:
+        pass
 
 
 def set_decoding_strategy(model, strategy: str) -> str:
