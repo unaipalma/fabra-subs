@@ -15,13 +15,14 @@ coma F1 0,75; noms propis a mitja frase F1 0,81. Vegeu el README.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 
 from .subtitles import Word
 
-PUNCT_MODEL = "palmaunai/fabra-stt-ca-v1-onnx:punct"
+PUNCT_MODEL = os.environ.get("FABRA_SUBS_PUNCT_MODEL", "palmaunai/fabra-stt-ca-v1-onnx:punct")
 CAPS_MODEL = "UMUTeam/catalan_capitalization_punctuation_restoration_int8"
 WINDOW = 150   # paraules per finestra (els models admeten 512 subparaules)
 OVERLAP = 30   # context a cada costat que no s'aprofita
@@ -117,7 +118,7 @@ class Punctuator:
                 text = _capitalize(text, after_elision=True)  # «a l'Antàrtida»
             text += mark
             sentence_start = mark in (".", "?", "!")
-            out.append(Word(text, w.start, w.end))
+            out.append(Word(text, w.start, w.end, w.speaker))
         last = out[-1]
         if last.text[-1] not in ".?!":
             last.text = last.text.rstrip(",:") + "."

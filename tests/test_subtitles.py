@@ -128,3 +128,31 @@ def test_no_single_word_tail_cue():
     assert len(cues) == 2
     assert len(cues[1].text) >= 16
     assert " ".join(c.text for c in cues) == text
+
+
+def test_ass_karaoke():
+    from fabra_subs.subtitles import to_ass
+
+    ass = to_ass(build_cues(words([("Bon", 1.0, 1.3), ("dia.", 1.4, 1.8)])))
+    assert "[Events]" in ass and "Style: Default" in ass
+    line = [l for l in ass.splitlines() if l.startswith("Dialogue:")][0]
+    assert line.startswith("Dialogue: 0,0:00:01.00,0:00:02.00,Default")
+    assert "{\\kf30}Bon {\\kf50}dia." in line
+
+
+def test_speaker_change_breaks_cue_and_labels():
+    from fabra_subs.subtitles import to_txt, to_vtt
+
+    ws = [Word("Hola,", 0.0, 0.3, 1), Word("què", 0.35, 0.5, 1), Word("tal?", 0.55, 0.8, 1),
+          Word("Molt", 0.9, 1.1, 2), Word("bé.", 1.15, 1.4, 2)]
+    cues = build_cues(ws)
+    assert [c.text for c in cues] == ["Hola, què tal?", "Molt bé."]
+    srt = to_srt(cues)
+    assert "[P1] Hola, què tal?" in srt and "[P2] Molt bé." in srt
+    assert "<v Parlant 2>Molt bé." in to_vtt(cues)
+    assert to_txt(cues) == "Parlant 1: Hola, què tal?\n\nParlant 2: Molt bé.\n"
+
+
+def test_single_speaker_has_no_labels():
+    ws = [Word("Hola.", 0.0, 0.3, 1), Word("Adéu.", 5.0, 5.3, 1)]
+    assert "[P" not in to_srt(build_cues(ws))

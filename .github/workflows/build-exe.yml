@@ -1,0 +1,46 @@
+name: executables
+
+# Construeix FABRA-Subtitols.exe (finestra) i fabra-subs.exe (consola) per a Windows,
+# i els binaris equivalents per a macOS i Linux. Amb una etiqueta v*, els penja a la release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install . pyinstaller
+      - run: python packaging/build.py
+      - name: Prova ràpida
+        run: dist/fabra-subs --version
+      - name: Empaqueta
+        shell: bash
+        run: |
+          cd dist
+          case "${{ runner.os }}" in
+            Windows) 7z a ../fabra-subs-windows.zip FABRA-Subtitols.exe fabra-subs.exe ;;
+            macOS)   zip -r ../fabra-subs-macos.zip FABRA-Subtitols fabra-subs ;;
+            Linux)   tar czf ../fabra-subs-linux.tar.gz FABRA-Subtitols fabra-subs ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fabra-subs-${{ runner.os }}
+          path: fabra-subs-*.*
+      - name: Penja a la release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: fabra-subs-*.*

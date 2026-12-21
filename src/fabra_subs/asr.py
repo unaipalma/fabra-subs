@@ -5,6 +5,7 @@ Tots dos tornen paraules amb temps absoluts a partir dels trossos d'àudio.
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import Callable, Iterable, Protocol
 
@@ -13,7 +14,8 @@ import numpy as np
 from .audio import Chunk
 from .subtitles import Word
 
-ONNX_MODEL = "palmaunai/fabra-stt-ca-v1-onnx"
+# Es poden canviar amb variables d'entorn (p. ex. per fer servir una carpeta local sense internet)
+ONNX_MODEL = os.environ.get("FABRA_SUBS_MODEL", "palmaunai/fabra-stt-ca-v1-onnx")
 NEMO_MODEL = "palmaunai/fabra-stt-ca-conformer-transducer-large-v1"
 Progress = Callable[[int, int], None]
 

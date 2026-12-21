@@ -16,7 +16,6 @@ i el signe de puntuació que porti l'última paraula.
 
 from __future__ import annotations
 
-import re
 
 from .subtitles import Word
 
@@ -144,6 +143,6 @@ def numbers_to_digits(words: list[Word], min_value: int = 11) -> list[Word]:
             out.extend(words[i:end])
             i = end
             continue
-        out.append(Word(text + mark, words[i].start, words[end - 1].end))
+        out.append(Word(text + mark, words[i].start, words[end - 1].end, words[i].speaker))
         i = end
     return out

@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import argparse
 import sys
-import time
 from pathlib import Path
 
 from . import __version__
-from .subtitles import FORMATS, Layout, build_cues
+from .subtitles import FORMATS, Layout
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -42,6 +41,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--numbers", default="digits", choices=["digits", "words"],
                    help="digits (per defecte): de l'11 amunt, percentatges i decimals en xifres; "
                         "words: tal com els diu el model, en lletres")
+    p.add_argument("--speakers", default=None, metavar="N|auto",
+                   help="experimental: identifica qui parla. Digues quants parlants hi ha (p. ex. 2) "
+                        "o «auto». Afegeix [P1], [P2]… al SRT i «Parlant 1:» al TXT")
     p.add_argument("--punct-model", default=None, help=argparse.SUPPRESS)
     p.add_argument("--batch-size", type=int, default=8, help="trossos per lot (per defecte: 8)")
     p.add_argument("--chunk", type=float, default=20.0,
@@ -61,14 +63,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         p.error("--stdout només funciona amb un fitxer i un format")
     if not 5 <= args.chunk <= 30:
         p.error("--chunk ha d'estar entre 5 i 30 segons (el model s'ha afinat amb clips de fins a 30 s)")
+    if args.speakers is not None:
+        if args.speakers == "auto":
+            args.speakers = -1
+        elif args.speakers.isdigit() and int(args.speakers) >= 1:
+            args.speakers = int(args.speakers)
+        else:
+            p.error("--speakers ha de ser un número (1, 2, 3…) o «auto»")
     args.formats = formats
     return args
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    from .asr import load_transcriber, log
-    from .audio import SAMPLE_RATE, AudioError, load_audio, split_on_silence
+    from .asr import log
+    from .audio import AudioError
 
     say = (lambda m: None) if args.quiet else log
     missing = [str(p) for p in args.inputs if not p.is_file()]
@@ -89,74 +98,45 @@ def main(argv: list[str] | None = None) -> int:
     if not jobs:
         return 0
 
-    say("· carregant el model…")
+    from .pipeline import Options, Pipeline, hms
+
+    opts = Options(
+        engine=args.engine, model=args.model, precision=args.precision, device=args.device,
+        decoding=args.decoding, threads=args.threads, punctuation=not args.no_punctuation,
+        punct_model=args.punct_model, numbers=args.numbers, speakers=args.speakers, chunk=args.chunk, batch_size=args.batch_size,
+        layout=Layout(max_chars=args.max_chars, max_lines=args.max_lines, max_duration=args.max_duration),
+    )
     try:
-        asr = load_transcriber(args.engine, args.model, device=args.device, decoding=args.decoding,
-                               precision=args.precision, threads=args.threads)
+        pipe = Pipeline(opts, say=say)
     except Exception as e:
         log(f"error: no he pogut carregar el model: {e}")
         return 1
-    say(f"· {asr.name} a punt ({asr.device}, descodificació {asr.decoding})")
 
-    punctuator = None
-    if not args.no_punctuation:
-        try:
-            from .punctuation import PUNCT_MODEL, Punctuator
+    def progress(done: int, total: int) -> None:
+        if not args.quiet:
+            end = "\n" if done == total else ""
+            print(f"\r  transcrivint {done}/{total}", end=end, file=sys.stderr, flush=True)
 
-            punctuator = Punctuator(args.punct_model or PUNCT_MODEL, threads=args.threads)
-        except Exception as e:
-            log(f"avís: no he pogut carregar la puntuació ({e}); continuo sense")
-
-    layout = Layout(max_chars=args.max_chars, max_lines=args.max_lines, max_duration=args.max_duration)
     failures = 0
     for src, targets in jobs:
-        t0 = time.time()
         try:
-            audio = load_audio(src)
+            result = pipe.run(src, progress=progress)
         except AudioError as e:
             log(f"error: {e}")
             failures += 1
             continue
-        duration = len(audio) / SAMPLE_RATE
-        chunks = split_on_silence(audio, max_seconds=args.chunk)
-        say(f"· {src.name}: {_hms(duration)} d'àudio, {len(chunks)} trossos")
-
-        def progress(done: int, total: int) -> None:
-            if not args.quiet:
-                print(f"\r  transcrivint {done}/{total}", end="", file=sys.stderr, flush=True)
-
-        words, exact = asr.transcribe(audio, chunks, batch_size=args.batch_size, progress=progress)
-        if not args.quiet and chunks:
-            print(file=sys.stderr)
-        if not exact:
+        if not result.exact_times:
             say("  avís: aquesta versió de NeMo no dona temps per paraula; els temps són aproximats")
-        if punctuator is not None:
-            words = punctuator.apply(words)
-        if args.numbers == "digits":
-            from .itn import numbers_to_digits
-
-            words = numbers_to_digits(words)
-        cues = build_cues(words, layout)
-
         for fmt, target in targets.items():
-            text = FORMATS[fmt](cues, layout, asr.name)
+            text = pipe.render(result, fmt)
             if args.stdout:
                 sys.stdout.write(text)
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(text, encoding="utf-8")
                 say(f"  ✓ {target}")
-        elapsed = time.time() - t0
-        speed = duration / elapsed if elapsed > 0 else 0
-        say(f"  fet en {_hms(elapsed)} ({speed:.1f}× temps real)")
+        say(f"  fet en {hms(result.elapsed)} ({result.speed:.1f}× temps real)")
     return 1 if failures else 0
-
-
-def _hms(seconds: float) -> str:
-    s = int(round(seconds))
-    h, s = divmod(s, 3600)
-    m, s = divmod(s, 60)
-    return f"{h}h {m:02d}m {s:02d}s" if h else f"{m}m {s:02d}s"
 
 
 if __name__ == "__main__":  # pragma: no cover

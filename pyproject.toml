@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fabra-subs"
-version = "0.1.0"
-description = "Subtítols en català (SRT, VTT, TXT, JSON) per a àudio i vídeo amb el model FABRA STT"
+version = "0.2.0"
+description = "Subtítols en català (SRT, VTT, ASS, TXT, JSON) per a vídeo i àudio amb el model FABRA STT, amb puntuació i números en xifres"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -22,7 +22,11 @@ dependencies = [
   "numpy",
   "huggingface_hub",
   "sherpa-onnx>=1.12",
+  "onnxruntime",
+  # tokenizers 1.0 canvia l'API (no hi ha encode ni no_truncation)
+  "tokenizers>=0.19,<1",
   "imageio-ffmpeg",
+  "tkinterdnd2",
 ]
 
 [project.optional-dependencies]
@@ -35,6 +39,9 @@ test = ["pytest"]
 
 [project.scripts]
 fabra-subs = "fabra_subs.cli:main"
+
+[project.gui-scripts]
+fabra-subs-gui = "fabra_subs.gui:main"
 
 [project.urls]
 Model = "https://huggingface.co/palmaunai/fabra-stt-ca-conformer-transducer-large-v1"

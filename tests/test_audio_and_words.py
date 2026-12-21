@@ -124,3 +124,13 @@ def test_tokens_to_words_space_only_token():
     # vist amb FABRA a sherpa-onnx: «▁» sol i després «olímpics» → paraula nova
     ws = tokens_to_words([" jocs", " ", "olímpics"], [0.0, 0.3, 0.32], offset=0.0, chunk_end=5.0)
     assert [w.text for w in ws] == ["jocs", "olímpics"]
+
+
+def test_assign_speakers_by_overlap_and_order():
+    from fabra_subs.diarize import assign_speakers
+    from fabra_subs.subtitles import Word
+
+    ws = [Word("a", 0.0, 0.5), Word("b", 1.0, 1.5), Word("c", 3.0, 3.4), Word("d", 9.0, 9.2)]
+    segs = [(0.0, 2.0, 5), (2.5, 4.0, 0)]
+    out = assign_speakers(ws, segs)
+    assert [w.speaker for w in out] == [1, 1, 2, 2]  # «d» no té segment: el més proper

@@ -1,135 +1,157 @@
 # fabra-subs
 
-**Subtítols en català per a qualsevol àudio o vídeo, en una sola ordre.**
+**Subtítols en català, ben fets, per a qualsevol vídeo o àudio. Al teu ordinador, sense internet un cop instal·lat.**
 
-```bash
-fabra-subs entrevista.mp4
-# → entrevista.srt
-```
+Arrossegues un vídeo a la finestra (o escrius `fabra-subs video.mp4`) i en surt un `.srt` amb puntuació, majúscules,
+números en xifres i talls de línia com els d'un subtitulador. Funciona a **Windows, macOS i Linux**, en CPU, i no
+necessita PyTorch.
 
-`fabra-subs` fa servir [FABRA STT v1](https://huggingface.co/palmaunai/fabra-stt-ca-conformer-transducer-large-v1),
-un model de reconeixement de veu en català (Conformer-Transducer de ~120 M de paràmetres, afinat a partir del model
-d'[AINA](https://huggingface.co/projecte-aina/stt_ca-es_conformer_transducer_large)). És prou petit per anar en CPU
-i va molt ràpid en GPU. Tot funciona al teu ordinador: l'àudio no surt d'aquí.
+![La finestra de fabra-subs](docs/finestra.png)
 
-*English: a command-line tool that turns any audio or video into Catalan subtitles (SRT, VTT, TXT, JSON) using the
-FABRA STT model. Runs locally on CPU or GPU.*
+![Subtítols ASS paraula a paraula](docs/karaoke.gif)
 
-## Què fa
+*English: offline Catalan subtitles (SRT, VTT, ASS karaoke, TXT, JSON) for any video or audio, with punctuation,
+capitalisation and numbers as digits. Windows/macOS/Linux, CPU, no PyTorch. Uses the FABRA STT model.*
 
-- Llegeix qualsevol format que entengui **ffmpeg**: mp4, mkv, mov, mp3, wav, ogg, m4a, opus…
-- Talla l'àudio pels **silencis** (no per la meitat de les frases), en trossos de fins a 20 s.
-- Obté el **temps de cada paraula** i en fa subtítols de 2 línies de 42 caràcters com a màxim i 6 s per subtítol.
-- Escriu **SRT**, **VTT**, **TXT** (text corregut amb paràgrafs) o **JSON** (amb temps per paraula).
-- Se salta els trams de silenci i no sobreescriu res si no l'hi demanes.
+## Per a qui és
+
+- **Periodistes:** entrevistes i rodes de premsa a text (`-f txt`), amb qui parla (`--speakers 2`).
+- **Docents i escoles:** subtítols per a vídeos de classe, accessibles i sense pujar res enlloc.
+- **Youtubers i creadors:** SRT per a YouTube, Premiere, DaVinci o CapCut, i **ASS paraula a paraula** per a Reels,
+  Shorts i TikTok.
+- **Desenvolupadors:** biblioteca Python i imatge Docker.
 
 ## Instal·lació
 
-Cal Python 3.10 o més nou i [ffmpeg](https://ffmpeg.org/download.html).
+### Windows sense res instal·lat
+
+Baixa `fabra-subs-windows.zip` de les [Releases](https://github.com/unaipalma/fabra-subs/releases), descomprimeix-lo
+i obre **FABRA-Subtitols.exe**. La primera vegada baixa els models (uns 650 MB) i després funciona sense internet.
+
+### Amb Python (Windows, macOS, Linux)
 
 ```bash
-# ffmpeg
-sudo apt install ffmpeg        # Debian/Ubuntu
-brew install ffmpeg            # macOS
-
-# fabra-subs
 pip install git+https://github.com/unaipalma/fabra-subs
 ```
 
-La primera vegada baixa el model de Hugging Face (uns 500 MB) i el desa a la memòria cau.
+Cal Python 3.10 o més nou. No cal instal·lar ffmpeg: ja ve inclòs (si en tens un al sistema, es fa servir aquell).
 
-> Si només tens CPU i no vols baixar la versió de PyTorch amb CUDA, instal·la primer
-> `pip install torch --index-url https://download.pytorch.org/whl/cpu`.
+### Amb Docker
+
+```bash
+docker build -t fabra-subs https://github.com/unaipalma/fabra-subs.git
+docker run --rm -v "$PWD:/dades" -v fabra-models:/models fabra-subs entrevista.mp4 -f srt,txt
+```
 
 ## Ús
 
 ```bash
-# SRT al costat del vídeo
-fabra-subs video.mp4
+fabra-subs-gui                          # la finestra
+fabra-subs video.mp4                    # → video.srt al costat del vídeo
+fabra-subs video.mp4 -f srt,vtt,txt     # diversos formats
+fabra-subs reel.mp4 -f ass              # paraula a paraula, per a xarxes
+fabra-subs entrevista.m4a -f txt --speakers 2
+fabra-subs classes/*.mp4 -o subtitols/  # molts fitxers (els models es carreguen un sol cop)
+fabra-subs nota.ogg -f txt --stdout     # per pantalla
+```
 
-# Diversos formats i una carpeta de sortida
-fabra-subs video.mp4 -f srt,vtt,txt -o subtitols/
+Cremar els subtítols al vídeo:
 
-# Molts fitxers d'un cop (el model es carrega una sola vegada)
-fabra-subs podcast/*.mp3 -f txt
-
-# Per pantalla
-fabra-subs nota.ogg -f txt --stdout
-
-# Forçar CPU o GPU
-fabra-subs video.mp4 --device cuda
+```bash
+ffmpeg -i video.mp4 -vf subtitles=video.srt -c:a copy video_subtitulat.mp4
+ffmpeg -i reel.mp4 -vf ass=reel.ass -c:a copy reel_subtitulat.mp4
 ```
 
 | Opció | Per defecte | Què fa |
 |---|---|---|
-| `-f, --format` | `srt` | `srt`, `vtt`, `txt`, `json`, separats per comes |
+| `-f, --format` | `srt` | `srt`, `vtt`, `ass`, `txt`, `json`, separats per comes |
 | `-o, --output-dir` | carpeta de l'entrada | on es desen els fitxers |
-| `--stdout` | | escriu per pantalla (un fitxer i un format) |
-| `--overwrite` | | sobreescriu fitxers que ja existeixen |
-| `-m, --model` | FABRA STT v1 | fitxer `.nemo` local o repo de HF (`usuari/repo` o `usuari/repo:fitxer.nemo`) |
-| `--device` | `auto` | `auto`, `cpu` o `cuda` |
-| `--decoding` | `greedy` | `greedy` o `greedy_batch` (més ràpida, però vegeu les limitacions) |
-| `--batch-size` | `8` | trossos per lot; abaixa'l si et quedes sense memòria |
-| `--chunk` | `20` | segons màxims per tros (5–30) |
-| `--max-chars` | `42` | caràcters per línia |
-| `--max-lines` | `2` | línies per subtítol |
-| `--max-duration` | `6` | segons màxims per subtítol |
-| `-q, --quiet` | | sense missatges de progrés |
+| `--speakers N\|auto` | (no) | experimental: qui parla. `[P1]` al SRT, `Parlant 1:` al TXT, `<v>` al VTT |
+| `--no-punctuation` | | text tal com el dona el model, en minúscules i sense signes |
+| `--numbers words` | `digits` | deixa els números en lletres |
+| `--precision int8` | `fp32` | model de 140 MB en lloc de 480 MB (una mica pitjor, vegeu la taula) |
+| `--device cuda` | `auto` | GPU NVIDIA (cal la versió GPU de sherpa-onnx) |
+| `--threads` | tots | fils de CPU |
+| `--max-chars / --max-lines / --max-duration` | `42 / 2 / 6` | format dels subtítols |
+| `--engine nemo` | `onnx` | el model `.nemo` original (cal `pip install "fabra-subs[nemo]"`) |
+| `--overwrite`, `-q`, `--stdout` | | sobreescriure, silenci, per pantalla |
 
-També es pot fer servir el model base d'AINA o qualsevol altre Conformer de NeMo:
+## Què fa per dins
 
-```bash
-fabra-subs video.mp4 -m projecte-aina/stt_ca-es_conformer_transducer_large
-```
+1. **Àudio:** qualsevol format que llegeixi ffmpeg, a 16 kHz mono.
+2. **Trossos per silencis:** com a molt 20 s, tallats al punt més silenciós (no per la meitat d'una frase).
+3. **Veu a text:** [FABRA STT v1](https://huggingface.co/palmaunai/fabra-stt-ca-conformer-transducer-large-v1)
+   exportat a ONNX i executat amb [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), amb el temps de cada paraula.
+4. **Puntuació** amb el model de [Softcatalà](https://huggingface.co/softcatala/fullstop-catalan-punctuation-prediction)
+   i **majúscules de noms propis** amb el d'[UMUTeam](https://huggingface.co/UMUTeam/catalan_capitalization_punctuation_restoration_int8).
+5. **Números en xifres:** de l'11 amunt, percentatges i decimals (`quatre mil vuit-cents noranta-dos` → `4.892`,
+   `vint-i-cinc per cent` → `25 %`, `tres coma cinc` → `3,5`). De l'1 al 10 en lletres, com mana l'estil de subtitulació.
+6. **Subtítols:** 2 línies de 42 caràcters com a molt, 6 s per subtítol, talls després de punts i comes, sense
+   subtítols d'una sola paraula i sense solapaments.
+7. **Qui parla** (opcional): segmentació pyannote 3.0 i veus amb TitaNet, tots dos en ONNX.
 
-### Cremar els subtítols al vídeo
+## Resultats
 
-```bash
-fabra-subs video.mp4
-ffmpeg -i video.mp4 -vf subtitles=video.srt -c:a copy video_subtitulat.mp4
-```
+Mesurat amb **FLEURS català, dev** (404 clips, 78 min), en una CPU de 4 nuclis, normalització de FLEURS
+(minúscules, sense signes).
+
+| | WER | Velocitat | Mida |
+|---|---|---|---|
+| NeMo (`.nemo` original) | 5,18 % | 10,6× temps real | 480 MB + PyTorch |
+| **ONNX fp32 (per defecte)** | **5,13 %** | **12,5×** | 480 MB |
+| ONNX int8 | 5,23 % | 9,7× | 140 MB |
+| ONNX fp32 + números en xifres | **3,48 %** | | |
+
+Les xifres baixen tant perquè les referències de FLEURS escriuen els números en xifres: en els clips amb números, el
+WER passa del 19,1 % al 7,0 %.
+
+Puntuació (FLEURS dev, text de referència en blocs de 8 frases): punt F1 0,87, coma F1 0,75. Majúscules de noms
+propis a mitja frase: F1 0,81 (precisió 0,90).
+
+Qui parla: és **experimental**. En una prova amb tres veus va separar bé una veu molt diferent, però va ajuntar dues
+lectores de FLEURS de veu semblant. Si saps quants parlants hi ha, digues-ho (`--speakers 2`).
+
+## Limitacions
+
+- Pensat per a català. El castellà no s'ha avaluat.
+- Pot normalitzar algunes formes dialectals cap a l'estàndard central.
+- La puntuació és automàtica: als subtítols per publicar, fes-hi una ullada.
+- Processa fitxers; no és en directe.
 
 ## Com a biblioteca
 
 ```python
-from fabra_subs.asr import Transcriber
-from fabra_subs.audio import load_audio, split_on_silence
-from fabra_subs.subtitles import build_cues, to_srt
+from pathlib import Path
+from fabra_subs.pipeline import Options, Pipeline
 
-asr = Transcriber()                       # FABRA STT v1
-audio = load_audio("video.mp4")
-words, _ = asr.transcribe(audio, split_on_silence(audio))
-print(to_srt(build_cues(words)))
+pipe = Pipeline(Options(speakers=None))     # carrega els models un sol cop
+result = pipe.run(Path("video.mp4"))
+print(pipe.render(result, "srt"))
 ```
-
-## Limitacions
-
-- El model escriu **en minúscules i sense puntuació**, igual que el model base. Els subtítols surten així.
-- Els números surten en lletres ("noranta-cinc").
-- Pensat per a català. El castellà no s'ha avaluat.
-- No és en directe: processa fitxers.
-- Si la teva versió de NeMo no dona temps per paraula, l'eina ho avisa i reparteix els temps dins de cada tros
-  (aproximat). Amb `nemo_toolkit>=2.1` no passa.
-- Per defecte la descodificació és `greedy`. A NeMo 3.1 la `greedy_batch` (la que porta el model de sèrie) té un
-  error que amb FABRA dona molt més WER o peta. Si fas servir una altra versió de NeMo i vols anar més ràpid, prova
-  `--decoding greedy_batch` i compara.
-- Provat amb NeMo 2.7.3 + PyTorch 2.8, i amb NeMo 3.0 i 3.1 + PyTorch 2.15. PyTorch 2.16 trenca NeMo, per això el
-  `pyproject.toml` el limita a `torch<2.16`.
 
 ## Desenvolupament
 
 ```bash
 git clone https://github.com/unaipalma/fabra-subs && cd fabra-subs
 pip install -e ".[test]"
-pytest
+pytest                      # no baixa cap model
+python packaging/build.py   # executables amb PyInstaller (dist/)
 ```
 
-Els tests no necessiten el model: proven el tall per silencis, l'agrupació en subtítols i els formats.
+Les etiquetes `v*` construeixen els executables de Windows, macOS i Linux i els pengen a la release, publiquen el
+paquet a PyPI i la imatge a `ghcr.io/unaipalma/fabra-subs`.
+
+Variables d'entorn útils: `FABRA_SUBS_MODEL` i `FABRA_SUBS_PUNCT_MODEL` (carpetes locals dels models, per funcionar
+sense internet), `FABRA_SUBS_CACHE` (on es desen els models de parlants), `HF_HOME` (memòria cau de Hugging Face).
 
 ## Llicència i crèdits
 
-El codi és **Apache-2.0**. El model FABRA STT v1 és **CC BY 4.0**: si publiques subtítols fets amb aquesta eina en
-un producte, cita'l a ell i al model base:
+El codi és **Apache-2.0**. Els models tenen llicència pròpia: si publiques subtítols fets amb aquesta eina en un
+producte, cita'ls.
 
-- FABRA STT v1, Unai Palma: <https://huggingface.co/palmaunai/fabra-stt-ca-conformer-transducer-large-v1>
-- Projecte AINA / Barcelona Supercomputing Center: `projecte-aina/stt_ca-es_conformer_transducer_large` (CC BY 4.0)
+- **FABRA STT v1**, Unai Palma (CC BY 4.0), afinat a partir de `projecte-aina/stt_ca-es_conformer_transducer_large`
+  del Projecte AINA / Barcelona Supercomputing Center (CC BY 4.0).
+- Puntuació: Softcatalà, `fullstop-catalan-punctuation-prediction` (MIT), sobre RoBERTa-ca del BSC (Apache-2.0).
+- Majúscules: UMUTeam, `catalan_capitalization_punctuation_restoration_int8` (Apache-2.0).
+- Parlants: pyannote segmentation-3.0 (MIT) i NVIDIA TitaNet small (CC BY 4.0), en l'exportació de sherpa-onnx.
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) i ffmpeg via imageio-ffmpeg.
