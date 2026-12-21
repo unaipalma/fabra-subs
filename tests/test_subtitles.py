@@ -164,8 +164,8 @@ def test_cli_survives_cp1252_console(monkeypatch, capsys):
 
     from fabra_subs import cli
 
-    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
-    err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", newline="\n")
+    err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", newline="\n")
     monkeypatch.setattr(sys, "stdout", out)
     monkeypatch.setattr(sys, "stderr", err)
     assert cli._safe_console() == "OK"
