@@ -18,12 +18,25 @@ class AudioError(RuntimeError):
     pass
 
 
+def ffmpeg_exe() -> str:
+    """ffmpeg del sistema si n'hi ha; si no, el que porta el paquet imageio-ffmpeg (Windows inclòs)."""
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception as e:
+        raise AudioError(
+            "No trobo ffmpeg. Instal·la `imageio-ffmpeg` (pip) o ffmpeg al sistema."
+        ) from e
+
+
 def load_audio(path: str | Path, sample_rate: int = SAMPLE_RATE) -> np.ndarray:
     """Decodifica qualsevol fitxer que entengui ffmpeg a float32 mono."""
-    if shutil.which("ffmpeg") is None:
-        raise AudioError("No trobo ffmpeg. Instal·la'l (p. ex. `sudo apt install ffmpeg` o `brew install ffmpeg`).")
     cmd = [
-        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
+        ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error",
         "-i", str(path),
         "-vn", "-ac", "1", "-ar", str(sample_rate), "-f", "f32le", "-",
     ]

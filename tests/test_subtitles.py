@@ -103,3 +103,28 @@ def test_cue_breaks_when_lines_cannot_fit():
     ws = [Word(t, i * 0.2, i * 0.2 + 0.15) for i, t in enumerate(text.split())]
     for c in build_cues(ws, Layout(max_duration=60)):
         assert all(len(line) <= 42 for line in wrap_lines(c.text, 42, 2))
+
+
+def test_sentence_end_closes_cue():
+    cues = build_cues(words([("Hola.", 0.0, 0.4), ("Com", 0.5, 0.7), ("va?", 0.75, 1.0),
+                             ("Molt", 1.3, 1.5), ("bé.", 1.55, 1.8), ("I", 1.9, 2.0), ("tu?", 2.05, 2.3)]))
+    assert [c.text for c in cues] == ["Hola. Com va?", "Molt bé. I tu?"]
+
+
+def test_full_cue_breaks_after_last_comma_not_orphan():
+    text = ("la policia ha dit que el cos, segons sembla, havia estat allà durant aproximadament un dia "
+            "sencer abans de trobar-lo")
+    toks = text.split()
+    ws = [Word(t, i * 0.25, i * 0.25 + 0.2) for i, t in enumerate(toks)]
+    cues = build_cues(ws, Layout(max_duration=60))
+    assert cues[0].text.endswith("sembla,")
+    assert all(len(c.words) > 1 for c in cues)
+
+
+def test_no_single_word_tail_cue():
+    text = "la policia ha dit que el cos semblava haver estat allà durant aproximadament un dia."
+    ws = [Word(t, i * 0.3, i * 0.3 + 0.25) for i, t in enumerate(text.split())]
+    cues = build_cues(ws, Layout(max_duration=60))
+    assert len(cues) == 2
+    assert len(cues[1].text) >= 16
+    assert " ".join(c.text for c in cues) == text

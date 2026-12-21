@@ -1,0 +1,103 @@
+"""Motor ONNX (per defecte): FABRA exportat a ONNX i executat amb sherpa-onnx.
+
+No necessita PyTorch ni NeMo, s'instal·la amb pip a Windows, macOS i Linux i
+dona el mateix resultat que el model .nemo original (vegeu el README).
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+import numpy as np
+
+from .asr import ONNX_MODEL, Progress, batched, finalize_word_ends, tokens_to_words
+from .audio import SAMPLE_RATE, Chunk
+from .subtitles import Word
+
+PARTS = ("encoder", "decoder", "joiner")
+
+
+def _files(directory: Path, precision: str) -> dict[str, Path] | None:
+    suffix = ".int8.onnx" if precision == "int8" else ".onnx"
+    files = {p: directory / f"{p}{suffix}" for p in PARTS}
+    files["tokens"] = directory / "tokens.txt"
+    return files if all(f.is_file() for f in files.values()) else None
+
+
+def resolve_onnx_model(model: str, precision: str = "fp32") -> dict[str, Path]:
+    """Accepta una carpeta local o un repo de Hugging Face amb encoder/decoder/joiner i tokens.txt."""
+    local = Path(model).expanduser()
+    if local.is_dir():
+        files = _files(local, precision)
+        if files is None:
+            raise RuntimeError(
+                f"A {local} hi falten fitxers: calen {', '.join(PARTS)} ({precision}) i tokens.txt."
+            )
+        return files
+    from huggingface_hub import snapshot_download
+
+    pattern = "*.int8.onnx" if precision == "int8" else "*[!8].onnx"
+    path = Path(snapshot_download(model, allow_patterns=[pattern, "tokens.txt", "*.md", "LICENSE*"]))
+    files = _files(path, precision)
+    if files is None:
+        raise RuntimeError(f"El repositori {model} no té el model ONNX en precisió {precision}.")
+    return files
+
+
+class OnnxTranscriber:
+    decoding = "greedy"
+
+    def __init__(
+        self,
+        model: str = ONNX_MODEL,
+        device: str = "auto",
+        precision: str = "fp32",
+        threads: int | None = None,
+    ):
+        try:
+            import sherpa_onnx
+        except ImportError as e:  # pragma: no cover
+            raise RuntimeError("Falta sherpa-onnx. Instal·la'l amb `pip install sherpa-onnx`.") from e
+
+        files = resolve_onnx_model(model, precision)
+        provider = "cuda" if device == "cuda" else "cpu"
+        self.device = f"{provider}, onnx {precision}"
+        self.name = model
+        self.recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
+            encoder=str(files["encoder"]),
+            decoder=str(files["decoder"]),
+            joiner=str(files["joiner"]),
+            tokens=str(files["tokens"]),
+            num_threads=threads or max(1, os.cpu_count() or 1),
+            sample_rate=SAMPLE_RATE,
+            feature_dim=80,
+            decoding_method="greedy_search",
+            model_type="nemo_transducer",
+            provider=provider,
+        )
+
+    def transcribe(
+        self,
+        audio: np.ndarray,
+        chunks: list[Chunk],
+        batch_size: int = 8,
+        progress: Progress | None = None,
+    ) -> tuple[list[Word], bool]:
+        words: list[Word] = []
+        done = 0
+        for group in batched(chunks, batch_size):
+            streams = []
+            for ch in group:
+                s = self.recognizer.create_stream()
+                s.accept_waveform(SAMPLE_RATE, np.ascontiguousarray(audio[ch.start : ch.end], dtype=np.float32))
+                streams.append(s)
+            self.recognizer.decode_streams(streams)
+            for ch, s in zip(group, streams):
+                start, end = ch.seconds(SAMPLE_RATE)
+                r = s.result
+                words.extend(tokens_to_words(list(r.tokens), list(r.timestamps), start, end))
+            done += len(group)
+            if progress:
+                progress(done, len(chunks))
+        return finalize_word_ends(words), True

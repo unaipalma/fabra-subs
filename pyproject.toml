@@ -21,12 +21,16 @@ classifiers = [
 dependencies = [
   "numpy",
   "huggingface_hub",
-  "nemo_toolkit[asr]>=2.1",
-  # torch 2.16 ha tret torch.jit.script i NeMo (2.7 i 3.0) deixa de carregar
-  "torch<2.16",
+  "sherpa-onnx>=1.12",
+  "imageio-ffmpeg",
 ]
 
 [project.optional-dependencies]
+nemo = [
+  "nemo_toolkit[asr]>=2.1",
+  # torch 2.16 ha tret torch.jit.script i NeMo (2.7, 3.0 i 3.1) deixa de carregar
+  "torch<2.16",
+]
 test = ["pytest"]
 
 [project.scripts]

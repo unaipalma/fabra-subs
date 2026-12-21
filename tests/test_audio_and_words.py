@@ -5,7 +5,8 @@ import types
 import numpy as np
 import pytest
 
-from fabra_subs.asr import finalize_word_ends, hypothesis_words, proportional_words
+from fabra_subs.asr import finalize_word_ends, proportional_words, tokens_to_words
+from fabra_subs.nemo_engine import hypothesis_words
 from fabra_subs.audio import SAMPLE_RATE, load_audio, split_on_silence, write_wav
 
 SR = SAMPLE_RATE
@@ -103,3 +104,23 @@ def test_finalize_gives_single_frame_words_a_duration():
     assert ws[0].end == pytest.approx(1.3)   # fins a la següent
     assert ws[1].end == pytest.approx(1.9)   # màxim 0,6 s
     assert ws[2].end == pytest.approx(5.6)
+
+
+def test_tokens_to_words_sherpa_style():
+    # sherpa-onnx dona subparaules amb espai inicial i el temps de cada una
+    toks = [" el", " g", "u", "an", "y", "ador", " de"]
+    times = [0.0, 0.24, 0.32, 0.36, 0.44, 0.52, 0.8]
+    ws = tokens_to_words(toks, times, offset=10.0, chunk_end=20.0)
+    assert [w.text for w in ws] == ["el", "guanyador", "de"]
+    assert ws[1].start == pytest.approx(10.24) and ws[1].end == pytest.approx(10.52)
+
+
+def test_tokens_to_words_sentencepiece_marker():
+    ws = tokens_to_words(["▁bon", "▁di", "a"], [0.1, 0.5, 0.6], offset=0.0, chunk_end=5.0)
+    assert [w.text for w in ws] == ["bon", "dia"]
+
+
+def test_tokens_to_words_space_only_token():
+    # vist amb FABRA a sherpa-onnx: «▁» sol i després «olímpics» → paraula nova
+    ws = tokens_to_words([" jocs", " ", "olímpics"], [0.0, 0.3, 0.32], offset=0.0, chunk_end=5.0)
+    assert [w.text for w in ws] == ["jocs", "olímpics"]

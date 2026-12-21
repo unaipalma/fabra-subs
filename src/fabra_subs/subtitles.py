@@ -50,9 +50,19 @@ def build_cues(words: list[Word], layout: Layout | None = None) -> list[Cue]:
                         for line in wrap_lines(f"{current.text} {w.text}", layout.max_chars, layout.max_lines))
             )
             too_slow = w.end - current.start > layout.max_duration
-            if gap > layout.max_gap or too_long or too_slow:
+            # un punt tanca el subtítol si ja fa una estona que dura (no deixem frases soles d'una paraula)
+            sentence_end = current.words[-1].text[-1:] in ".?!" and w.start - current.start >= 1.2
+            if gap > layout.max_gap or too_long or too_slow or sentence_end:
+                carry: list[Word] = []
+                if (too_long or too_slow) and not sentence_end and gap <= layout.max_gap:
+                    carry = _carry_after_last_mark(current.words)
+                if carry:
+                    current.words = current.words[: len(current.words) - len(carry)]
+                    current.end = current.words[-1].end
                 cues.append(current)
                 current = None
+                if carry:
+                    current = Cue(start=carry[0].start, end=carry[-1].end, words=carry)
         if current is None:
             current = Cue(start=w.start, end=w.end, words=[w])
         else:
@@ -60,8 +70,44 @@ def build_cues(words: list[Word], layout: Layout | None = None) -> list[Cue]:
             current.end = max(current.end, w.end)
     if current is not None:
         cues.append(current)
+    _rebalance_orphans(cues, layout)
     _fix_timing(cues, layout)
     return cues
+
+
+def _rebalance_orphans(cues: list[Cue], layout: Layout, min_chars: int = 16) -> None:
+    """Evita subtítols d'una o dues paraules que només són la cua del anterior («dia.»).
+
+    Passa paraules del final del subtítol anterior al curt mentre aquest no arribi a
+    `min_chars` i l'anterior no s'aturi en un signe.
+    """
+    limit = layout.max_chars * layout.max_lines
+    for prev, cur in zip(cues, cues[1:]):
+        if cur.start - prev.end > layout.max_gap:
+            continue
+        while (len(cur.text) < min_chars and len(prev.words) > 3
+               and prev.words[-1].text[-1:] not in ".,?!:;"
+               and len(prev.words[-1].text) + 1 + len(cur.text) <= limit
+               and cur.words[-1].end - prev.words[-1].start <= layout.max_duration):
+            cur.words.insert(0, prev.words.pop())
+        prev.end = prev.words[-1].end
+        cur.start = cur.words[0].start
+
+
+def _carry_after_last_mark(words: list[Word], min_keep: float = 0.4) -> list[Word]:
+    """Si cal tallar un subtítol ple, millor tallar després de l'últim signe (. , ? ! :).
+
+    Torna les paraules que passen al subtítol següent, o res si el signe queda massa
+    a prop de l'inici (el subtítol actual quedaria massa buit).
+    """
+    total = len(" ".join(w.text for w in words))
+    pos = 0
+    best = None
+    for i, w in enumerate(words[:-1]):
+        pos += len(w.text) + 1
+        if w.text[-1:] in ".,?!:;" and pos >= min_keep * total:
+            best = i
+    return words[best + 1 :] if best is not None else []
 
 
 def _fix_timing(cues: list[Cue], layout: Layout) -> None:

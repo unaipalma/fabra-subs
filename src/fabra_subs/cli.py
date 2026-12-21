@@ -24,13 +24,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="carpeta de sortida (per defecte, la mateixa que el fitxer d'entrada)")
     p.add_argument("--stdout", action="store_true", help="escriu el resultat per pantalla en lloc de fitxers")
     p.add_argument("--overwrite", action="store_true", help="sobreescriu fitxers que ja existeixin")
+    p.add_argument("--engine", default="onnx", choices=["onnx", "nemo"],
+                   help="motor: onnx (per defecte, sense PyTorch) o nemo (el .nemo original, cal fabra-subs[nemo])")
     p.add_argument("-m", "--model", default=None,
-                   help="fitxer .nemo local o repo de Hugging Face (`usuari/repo` o `usuari/repo:fitxer.nemo`). "
-                        "Per defecte: FABRA STT v1")
-    p.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"], help="dispositiu (per defecte: auto)")
+                   help="onnx: carpeta local o repo de HF amb encoder/decoder/joiner i tokens.txt; "
+                        "nemo: fitxer .nemo o repo de HF (`usuari/repo[:fitxer.nemo]`). Per defecte: FABRA STT v1")
+    p.add_argument("--precision", default="fp32", choices=["fp32", "int8"],
+                   help="només onnx: fp32 (per defecte, 480 MB, igual que el .nemo) o int8 (140 MB, una mica pitjor)")
+    p.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"],
+                   help="dispositiu (per defecte: auto). Amb onnx, cuda necessita la versió GPU de sherpa-onnx")
+    p.add_argument("--threads", type=int, default=None, help="només onnx: fils de CPU (per defecte: tots)")
     p.add_argument("--decoding", default="greedy", choices=["greedy", "greedy_batch"],
                    help="descodificació del RNNT (per defecte: greedy). greedy_batch és més ràpida, "
                         "però a NeMo 3.1 té un error que espatlla la transcripció de FABRA")
+    p.add_argument("--no-punctuation", action="store_true",
+                   help="no afegeixis puntuació ni majúscules (el text queda com el dona el model)")
+    p.add_argument("--punct-model", default=None, help=argparse.SUPPRESS)
     p.add_argument("--batch-size", type=int, default=8, help="trossos per lot (per defecte: 8)")
     p.add_argument("--chunk", type=float, default=20.0,
                    help="durada màxima en segons de cada tros que es passa al model (per defecte: 20)")
@@ -55,7 +64,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    from .asr import DEFAULT_MODEL, Transcriber, log
+    from .asr import load_transcriber, log
     from .audio import SAMPLE_RATE, AudioError, load_audio, split_on_silence
 
     say = (lambda m: None) if args.quiet else log
@@ -77,14 +86,23 @@ def main(argv: list[str] | None = None) -> int:
     if not jobs:
         return 0
 
-    model_name = args.model or DEFAULT_MODEL
-    say(f"· carregant el model {model_name}…")
+    say("· carregant el model…")
     try:
-        asr = Transcriber(model_name, device=args.device, decoding=args.decoding)
+        asr = load_transcriber(args.engine, args.model, device=args.device, decoding=args.decoding,
+                               precision=args.precision, threads=args.threads)
     except Exception as e:
         log(f"error: no he pogut carregar el model: {e}")
         return 1
-    say(f"· model a punt ({asr.device}, descodificació {asr.decoding})")
+    say(f"· {asr.name} a punt ({asr.device}, descodificació {asr.decoding})")
+
+    punctuator = None
+    if not args.no_punctuation:
+        try:
+            from .punctuation import PUNCT_MODEL, Punctuator
+
+            punctuator = Punctuator(args.punct_model or PUNCT_MODEL, threads=args.threads)
+        except Exception as e:
+            log(f"avís: no he pogut carregar la puntuació ({e}); continuo sense")
 
     layout = Layout(max_chars=args.max_chars, max_lines=args.max_lines, max_duration=args.max_duration)
     failures = 0
@@ -109,6 +127,8 @@ def main(argv: list[str] | None = None) -> int:
             print(file=sys.stderr)
         if not exact:
             say("  avís: aquesta versió de NeMo no dona temps per paraula; els temps són aproximats")
+        if punctuator is not None:
+            words = punctuator.apply(words)
         cues = build_cues(words, layout)
 
         for fmt, target in targets.items():
