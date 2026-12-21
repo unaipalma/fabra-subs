@@ -156,3 +156,19 @@ def test_speaker_change_breaks_cue_and_labels():
 def test_single_speaker_has_no_labels():
     ws = [Word("Hola.", 0.0, 0.3, 1), Word("Adéu.", 5.0, 5.3, 1)]
     assert "[P" not in to_srt(build_cues(ws))
+
+
+def test_cli_survives_cp1252_console(monkeypatch, capsys):
+    import io
+    import sys
+
+    from fabra_subs import cli
+
+    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    assert cli._safe_console() == "OK"
+    print("✓ dàlmata·", file=sys.stderr)  # no peta: el caràcter que no hi cap passa a «?»
+    err.flush()
+    assert err.buffer.getvalue() == "? dàlmata·\n".encode("cp1252")

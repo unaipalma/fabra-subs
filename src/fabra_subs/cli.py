@@ -79,13 +79,31 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
+def _safe_console() -> str:
+    """La consola de Windows sovint és cp1252: res de petar per un caràcter que no hi càpiga.
+
+    Torna el símbol de «fet» que es pot escriure en aquesta consola.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    try:
+        "✓".encode(sys.stderr.encoding or "utf-8")
+        return "✓"
+    except (UnicodeEncodeError, LookupError):
+        return "OK"
+
+
 def main(argv: list[str] | None = None) -> int:
+    ok = _safe_console()
     args = parse_args(argv)
     if args.selftest:
         from .selftest import run
 
         for line in run():
-            print(f"✓ {line}")
+            print(f"{ok} {line}")
         return 0
     from .asr import log
     from .audio import AudioError
@@ -145,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(text, encoding="utf-8")
-                say(f"  ✓ {target}")
+                say(f"  {ok} {target}")
         say(f"  fet en {hms(result.elapsed)} ({result.speed:.1f}× temps real)")
     return 1 if failures else 0
 

@@ -219,6 +219,11 @@ class App:
 
 
 def main() -> None:
+    # Amb l'executable de finestra (PyInstaller --windowed) no hi ha consola: sys.stdout i
+    # sys.stderr són None i qualsevol print o barra de progrés (huggingface_hub) petaria.
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
     if os.environ.get("FABRA_SUBS_SELFTEST"):  # per a la CI: comprova l'executable sense obrir la finestra
         from .selftest import run
 
