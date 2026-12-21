@@ -39,6 +39,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "però a NeMo 3.1 té un error que espatlla la transcripció de FABRA")
     p.add_argument("--no-punctuation", action="store_true",
                    help="no afegeixis puntuació ni majúscules (el text queda com el dona el model)")
+    p.add_argument("--numbers", default="digits", choices=["digits", "words"],
+                   help="digits (per defecte): de l'11 amunt, percentatges i decimals en xifres; "
+                        "words: tal com els diu el model, en lletres")
     p.add_argument("--punct-model", default=None, help=argparse.SUPPRESS)
     p.add_argument("--batch-size", type=int, default=8, help="trossos per lot (per defecte: 8)")
     p.add_argument("--chunk", type=float, default=20.0,
@@ -129,6 +132,10 @@ def main(argv: list[str] | None = None) -> int:
             say("  avís: aquesta versió de NeMo no dona temps per paraula; els temps són aproximats")
         if punctuator is not None:
             words = punctuator.apply(words)
+        if args.numbers == "digits":
+            from .itn import numbers_to_digits
+
+            words = numbers_to_digits(words)
         cues = build_cues(words, layout)
 
         for fmt, target in targets.items():
