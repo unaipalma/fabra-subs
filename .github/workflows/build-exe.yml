@@ -24,15 +24,27 @@ jobs:
           python-version: "3.12"
       - run: pip install . pyinstaller
       - run: python packaging/build.py
-      - name: Prova ràpida
-        run: dist/fabra-subs --version
+      - name: Prova ràpida (consola)
+        run: |
+          dist/fabra-subs --version
+          dist/fabra-subs --selftest
+      - name: Prova ràpida (finestra, sense obrir-la)
+        shell: bash
+        env:
+          FABRA_SUBS_SELFTEST: "1"
+        run: |
+          case "${{ runner.os }}" in
+            Windows) ./dist/FABRA-Subtitols.exe ;;
+            macOS)   ./dist/FABRA-Subtitols.app/Contents/MacOS/FABRA-Subtitols ;;
+            Linux)   ./dist/FABRA-Subtitols ;;
+          esac
       - name: Empaqueta
         shell: bash
         run: |
           cd dist
           case "${{ runner.os }}" in
             Windows) 7z a ../fabra-subs-windows.zip FABRA-Subtitols.exe fabra-subs.exe ;;
-            macOS)   zip -r ../fabra-subs-macos.zip FABRA-Subtitols fabra-subs ;;
+            macOS)   zip -qr ../fabra-subs-macos.zip FABRA-Subtitols.app fabra-subs ;;
             Linux)   tar czf ../fabra-subs-linux.tar.gz FABRA-Subtitols fabra-subs ;;
           esac
       - uses: actions/upload-artifact@v4

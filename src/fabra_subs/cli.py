@@ -16,7 +16,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description="Genera subtítols en català (SRT, VTT, TXT o JSON) a partir d'àudio o vídeo amb el model FABRA.",
         epilog="Exemple: fabra-subs entrevista.mp4 -f srt,vtt -o subtitols/",
     )
-    p.add_argument("inputs", nargs="+", type=Path, help="fitxers d'àudio o vídeo (qualsevol format que llegeixi ffmpeg)")
+    p.add_argument("--selftest", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("inputs", nargs="*", type=Path, help="fitxers d'àudio o vídeo (qualsevol format que llegeixi ffmpeg)")
     p.add_argument("-f", "--format", default="srt",
                    help="formats de sortida separats per comes: srt, vtt, txt, json (per defecte: srt)")
     p.add_argument("-o", "--output-dir", type=Path, default=None,
@@ -54,6 +55,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("-q", "--quiet", action="store_true", help="no mostris el progrés")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = p.parse_args(argv)
+    if args.selftest:
+        return args
+    if not args.inputs:
+        p.error("cal almenys un fitxer d'àudio o vídeo")
 
     formats = [f.strip().lower() for f in args.format.split(",") if f.strip()]
     bad = [f for f in formats if f not in FORMATS]
@@ -76,6 +81,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.selftest:
+        from .selftest import run
+
+        for line in run():
+            print(f"✓ {line}")
+        return 0
     from .asr import log
     from .audio import AudioError
 

@@ -219,6 +219,13 @@ class App:
 
 
 def main() -> None:
+    if os.environ.get("FABRA_SUBS_SELFTEST"):  # per a la CI: comprova l'executable sense obrir la finestra
+        from .selftest import run
+
+        run()
+        import tkinter  # noqa: F401
+        import tkinterdnd2  # noqa: F401
+        sys.exit(0)
     try:
         from tkinterdnd2 import TkinterDnD
 

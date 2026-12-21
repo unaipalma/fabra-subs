@@ -23,8 +23,9 @@ COMMON = [
 ]
 
 PyInstaller.__main__.run([str(HERE / "fabra_subs_cli.py"), "--name", "fabra-subs", "--console", *COMMON])
-PyInstaller.__main__.run([
-    str(HERE / "fabra_subs_gui.py"), "--name", "FABRA-Subtitols", "--windowed",
-    "--collect-all", "tkinterdnd2", *COMMON,
-])
+gui = [str(HERE / "fabra_subs_gui.py"), "--name", "FABRA-Subtitols", "--windowed",
+       "--collect-all", "tkinterdnd2", *COMMON]
+if sys.platform == "darwin":  # a macOS una .app no pot ser d'un sol fitxer
+    gui = [a for a in gui if a != "--onefile"] + ["--onedir"]
+PyInstaller.__main__.run(gui)
 print("Fet: mira la carpeta dist/", file=sys.stderr)

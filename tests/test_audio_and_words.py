@@ -134,3 +134,11 @@ def test_assign_speakers_by_overlap_and_order():
     segs = [(0.0, 2.0, 5), (2.5, 4.0, 0)]
     out = assign_speakers(ws, segs)
     assert [w.speaker for w in out] == [1, 1, 2, 2]  # «d» no té segment: el més proper
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="cal ffmpeg")
+def test_selftest_runs():
+    pytest.importorskip("sherpa_onnx")
+    from fabra_subs.selftest import run
+
+    assert len(run()) == 3
