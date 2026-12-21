@@ -2,13 +2,15 @@ name: publish
 
 # Amb una etiqueta v* (p. ex. v0.2.0): publica el paquet a PyPI i la imatge Docker a GHCR.
 # PyPI fa servir «trusted publishing»: cal donar d'alta aquest repo i aquest workflow
-# un cop a https://pypi.org/manage/account/publishing/ (projecte fabra-subs, entorn pypi).
+# un cop a https://pypi.org/manage/account/publishing/ (projecte fabra-subs, entorn pypi)
+# i crear la variable del repo PUBLISH_PYPI=true. Sense la variable, el pas de PyPI se salta.
 on:
   push:
     tags: ["v*"]
 
 jobs:
   pypi:
+    if: vars.PUBLISH_PYPI == 'true'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
