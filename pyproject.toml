@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fabra-subs"
-version = "0.2.0"
+version = "0.3.0"
 description = "Subtítols en català (SRT, VTT, ASS, TXT, JSON) per a vídeo i àudio amb el model FABRA STT, amb puntuació i números en xifres"
 readme = "README.md"
 license = "Apache-2.0"

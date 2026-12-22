@@ -88,7 +88,8 @@ ffmpeg -i reel.mp4 -vf ass=reel.ass -c:a copy reel_subtitulat.mp4
    `vint-i-cinc per cent` → `25 %`, `tres coma cinc` → `3,5`). De l'1 al 10 en lletres, com mana l'estil de subtitulació.
 6. **Subtítols:** 2 línies de 42 caràcters com a molt, 6 s per subtítol, talls després de punts i comes, sense
    subtítols d'una sola paraula i sense solapaments.
-7. **Qui parla** (opcional): segmentació pyannote 3.0 i veus amb TitaNet, tots dos en ONNX.
+7. **Qui parla** (opcional): [Nemotron 3 Diarization](https://huggingface.co/nvidia/Nemotron-3-Diarization) de NVIDIA, en
+   ONNX. Detecta fins a 8 parlants. Si en demanes més, fa servir segmentació pyannote 3.0 i veus amb TitaNet.
 
 ## Resultats
 
@@ -108,8 +109,9 @@ WER passa del 19,1 % al 7,0 %.
 Puntuació (FLEURS dev, text de referència en blocs de 8 frases): punt F1 0,87, coma F1 0,75. Majúscules de noms
 propis a mitja frase: F1 0,81 (precisió 0,90).
 
-Qui parla: és **experimental**. En una prova amb tres veus va separar bé una veu molt diferent, però va ajuntar dues
-lectores de FLEURS de veu semblant. Si saps quants parlants hi ha, digues-ho (`--speakers 2`).
+Qui parla: és **experimental**. S'ha provat amb reunions simulades en català de 2 a 6 veus, i encara no amb reunions
+reals. Amb `--speakers auto` detecta sol quants parlants hi ha (fins a 8). Si ho saps, `--speakers 3` evita que en
+surtin de més. Quan dues persones parlen alhora, el text continua sortint barrejat.
 
 ## Limitacions
 
@@ -142,7 +144,8 @@ Les etiquetes `v*` construeixen els executables de Windows, macOS i Linux i els 
 paquet a PyPI i la imatge a `ghcr.io/unaipalma/fabra-subs`.
 
 Variables d'entorn útils: `FABRA_SUBS_MODEL` i `FABRA_SUBS_PUNCT_MODEL` (carpetes locals dels models, per funcionar
-sense internet), `FABRA_SUBS_CACHE` (on es desen els models de parlants), `HF_HOME` (memòria cau de Hugging Face).
+sense internet), `FABRA_SUBS_NEMOTRON` (l'ONNX de Nemotron, si ja el tens), `FABRA_SUBS_CACHE` (on es desen els
+models de parlants), `HF_HOME` (memòria cau de Hugging Face).
 
 ## Llicència i crèdits
 
@@ -153,5 +156,7 @@ producte, cita'ls.
   del Projecte AINA / Barcelona Supercomputing Center (CC BY 4.0).
 - Puntuació: Softcatalà, `fullstop-catalan-punctuation-prediction` (MIT), sobre RoBERTa-ca del BSC (Apache-2.0).
 - Majúscules: UMUTeam, `catalan_capitalization_punctuation_restoration_int8` (Apache-2.0).
-- Parlants: pyannote segmentation-3.0 (MIT) i NVIDIA TitaNet small (CC BY 4.0), en l'exportació de sherpa-onnx.
-- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) i ffmpeg via imageio-ffmpeg.
+- Parlants: NVIDIA Nemotron 3 Diarization (OpenMDW-1.1); per a més de 8 veus, pyannote segmentation-3.0 (MIT) i
+  NVIDIA TitaNet small (CC BY 4.0). Tots en l'exportació de sherpa-onnx.
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0), també per a la lògica de `nemotron.py`, i ffmpeg
+  via imageio-ffmpeg.

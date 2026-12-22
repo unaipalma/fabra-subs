@@ -43,8 +43,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="digits (per defecte): de l'11 amunt, percentatges i decimals en xifres; "
                         "words: tal com els diu el model, en lletres")
     p.add_argument("--speakers", default=None, metavar="N|auto",
-                   help="experimental: identifica qui parla. Digues quants parlants hi ha (p. ex. 2) "
-                        "o «auto». Afegeix [P1], [P2]… al SRT i «Parlant 1:» al TXT")
+                   help="experimental: identifica qui parla. «auto» detecta quants n'hi ha (fins a 8), "
+                        "o digues-ho tu (p. ex. 2). Afegeix [P1], [P2]… al SRT i «Parlant 1:» al TXT")
     p.add_argument("--punct-model", default=None, help=argparse.SUPPRESS)
     p.add_argument("--batch-size", type=int, default=8, help="trossos per lot (per defecte: 8)")
     p.add_argument("--chunk", type=float, default=20.0,
