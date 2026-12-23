@@ -55,8 +55,8 @@ def _window(backend: Backend, url: str) -> bool:
         doc.events.drop += DOMEventHandler(on_drop, True, True)
 
     try:
-        window = webview.create_window(TITLE, url, width=980, height=760, min_size=(760, 600),
-                                       background_color="#FBFAF8", text_select=False)
+        window = webview.create_window(TITLE, url, width=640, height=580, min_size=(520, 480),
+                                       background_color="#F4F4F5", text_select=False)
         backend.window = window
         webview.start(bind, window)
         return True

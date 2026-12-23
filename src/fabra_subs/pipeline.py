@@ -54,10 +54,10 @@ class Pipeline:
 
         self.opts = opts
         self.say = say
-        say("· carregant el model de veu (la primera vegada es baixa)…")
+        say("Carregant el model de veu (la primera vegada es baixa, uns 700 MB)…")
         self.asr = load_transcriber(opts.engine, opts.model, device=opts.device, decoding=opts.decoding,
                                     precision=opts.precision, threads=opts.threads)
-        say(f"· {self.asr.name} a punt ({self.asr.device})")
+        self.model_label = "FABRA STT v1" if opts.model is None else self.asr.name
         self.diarizer = None
         self.diarizer_n: int | None = None
         self.punctuator = None
@@ -74,16 +74,14 @@ class Pipeline:
         audio = load_audio(src)
         duration = len(audio) / SAMPLE_RATE
         chunks = split_on_silence(audio, max_seconds=self.opts.chunk)
-        self.say(f"· {src.name}: {hms(duration)} d'àudio, {len(chunks)} trossos")
         words, exact = self.asr.transcribe(audio, chunks, batch_size=self.opts.batch_size, progress=progress)
         if self.opts.speakers is not None:
             from .diarize import Diarizer, assign_speakers
 
             if self.diarizer is None or self.diarizer_n != self.opts.speakers:
-                self.say("· carregant el model de parlants (la primera vegada es baixa)…")
+                self.say("Carregant el model de parlants (la primera vegada es baixa)…")
                 self.diarizer = Diarizer(self.opts.speakers, threads=self.opts.threads)
                 self.diarizer_n = self.opts.speakers
-            self.say("  identificant qui parla…")
             words = assign_speakers(words, self.diarizer.segments(audio))
         if self.punctuator is not None:
             # cada torn de paraula es puntua per separat: un canvi de parlant tanca la frase
@@ -111,7 +109,10 @@ def speaker_turns(words):
 
 
 def hms(seconds: float) -> str:
+    """Una durada com la diria una persona: «9 s», «1 min 38 s», «1 h 05 min»."""
     s = int(round(seconds))
     h, s = divmod(s, 3600)
     m, s = divmod(s, 60)
-    return f"{h}h {m:02d}m {s:02d}s" if h else f"{m}m {s:02d}s"
+    if h:
+        return f"{h} h {m:02d} min"
+    return f"{m} min {s:02d} s" if m else f"{s} s"

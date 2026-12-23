@@ -31,7 +31,7 @@ def call(base, path, token=None, body=None):
 
 
 def test_static_files_are_packaged():
-    for name in ("index.html", "app.js", "app.css", "trencadis.svg", "fonts/inter.woff2"):
+    for name in ("index.html", "app.js", "app.css"):
         assert (STATIC / name).is_file(), name
 
 
@@ -77,3 +77,16 @@ def test_path_traversal_is_refused(app):
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(base + "/../backend.py", timeout=5)
     assert e.value.code == 404
+
+
+def test_cli_expands_folders_and_globs(tmp_path):
+    from fabra_subs.cli import expand_inputs
+
+    (tmp_path / "sub").mkdir()
+    for name in ("a.mp4", "b.ogg", "notes.txt", "sub/c.WAV"):
+        (tmp_path / name).write_bytes(b"x")
+    files, missing = expand_inputs([str(tmp_path)])
+    assert sorted(f.name for f in files) == ["a.mp4", "b.ogg", "c.WAV"]
+    files, missing = expand_inputs([str(tmp_path / "*.mp4"), str(tmp_path / "a.mp4"), str(tmp_path / "no.mp4")])
+    assert [f.name for f in files] == ["a.mp4"]          # sense repetits
+    assert missing == [str(tmp_path / "no.mp4")]

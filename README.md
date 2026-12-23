@@ -2,11 +2,15 @@
 
 **Subtítols en català, ben fets, per a qualsevol vídeo o àudio. Al teu ordinador, sense internet un cop instal·lat.**
 
-Arrossegues un vídeo a la finestra (o escrius `fabra-subs video.mp4`) i en surt un `.srt` amb puntuació, majúscules,
-números en xifres i talls de línia com els d'un subtitulador. Funciona a **Windows, macOS i Linux**, en CPU, i no
-necessita PyTorch.
+Escrius `fabra-subs video.mp4` i en surt un `.srt` amb puntuació, majúscules, números en xifres i talls de línia com
+els d'un subtitulador. Funciona a **Windows, macOS i Linux**, en CPU, i no necessita PyTorch.
 
-![La finestra de fabra-subs](docs/finestra.png)
+![fabra-subs a la terminal](docs/cli.png)
+
+Si no vols terminal, hi ha una finestra senzilla (`fabra-subs-gui`, o l'executable de Windows): hi deixes anar els
+fitxers, tries el format i prou.
+
+<img src="docs/finestra.png" alt="La finestra de fabra-subs" width="480">
 
 ![Subtítols ASS paraula a paraula](docs/karaoke.gif)
 
@@ -26,7 +30,7 @@ capitalisation and numbers as digits. Windows/macOS/Linux, CPU, no PyTorch. Uses
 ### Windows sense res instal·lat
 
 Baixa `fabra-subs-windows.zip` de les [Releases](https://github.com/unaipalma/fabra-subs/releases), descomprimeix-lo
-i obre **FABRA-Subtitols.exe**. La primera vegada baixa els models (uns 650 MB) i després funciona sense internet.
+i obre **FABRA-Subtitols.exe**. La primera vegada baixa els models (uns 700 MB) i després funciona sense internet.
 
 ### Amb Python (Windows, macOS, Linux)
 
@@ -55,7 +59,7 @@ fabra-subs video.mp4                    # → video.srt al costat del vídeo
 fabra-subs video.mp4 -f srt,vtt,txt     # diversos formats
 fabra-subs reel.mp4 -f ass              # paraula a paraula, per a xarxes
 fabra-subs entrevista.m4a -f txt --speakers 2
-fabra-subs classes/*.mp4 -o subtitols/  # molts fitxers (els models es carreguen un sol cop)
+fabra-subs classes/ -o subtitols/       # una carpeta sencera (els models es carreguen un sol cop)
 fabra-subs nota.ogg -f txt --stdout     # per pantalla
 ```
 

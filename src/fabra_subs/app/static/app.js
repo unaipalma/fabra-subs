@@ -45,11 +45,6 @@ function fmtTime(s) {
   return h ? `${h} h ${String(m).padStart(2, "0")} min` : m ? `${m} min ${String(r).padStart(2, "0")} s` : `${r} s`;
 }
 
-function ext(name) {
-  const i = name.lastIndexOf(".");
-  return i > 0 ? name.slice(i + 1, i + 5).toUpperCase() : "·";
-}
-
 // --- opcions -------------------------------------------------------------
 function buildOptions() {
   const sel = $("model");
@@ -62,13 +57,12 @@ function buildOptions() {
   if (!state.models.some((m) => m.id === prefs.model)) prefs.model = state.models[0].id;
   sel.value = prefs.model;
   sel.disabled = state.models.length < 2;
-  showModelNote();
-  sel.onchange = () => { prefs.model = sel.value; savePrefs(); showModelNote(); };
+  sel.onchange = () => { prefs.model = sel.value; savePrefs(); };
 
   const chips = $("formats");
   chips.replaceChildren();
   for (const f of state.formats) {
-    const b = el("button", "chip", f.toUpperCase());
+    const b = el("button", "fmt", f.toUpperCase());
     b.type = "button";
     b.dataset.fmt = f;
     b.title = FORMAT_INFO[f] || "";
@@ -89,23 +83,14 @@ function buildOptions() {
   $("speakersN").value = prefs.speakersN;
   $("speakersN").onchange = () => { prefs.speakersN = $("speakersN").value; savePrefs(); };
   paintSpeakers();
-  $("version").textContent = "Versió " + state.version + ".";
-}
-
-function showModelNote() {
-  const m = state.models.find((x) => x.id === $("model").value);
-  $("modelNote").textContent = m ? m.note : "";
+  document.title = "FABRA Subtítols " + state.version;
 }
 
 function paintFormats() {
   for (const b of $("formats").children) b.setAttribute("aria-pressed", prefs.formats.includes(b.dataset.fmt));
-  const names = prefs.formats.map((f) => f.toUpperCase());
-  $("formatHint").textContent = names.length
-    ? (names.length === 1 ? FORMAT_INFO[prefs.formats[0]] : "Se'n desarà un de cada: " + names.join(", "))
-    : "Tria'n almenys un.";
 }
 
-function paintSpeakers() { $("speakersWrap").hidden = !prefs.speakers; }
+function paintSpeakers() { $("speakersN").hidden = !prefs.speakers; }
 
 // --- llista ----------------------------------------------------------------
 function render() {
@@ -115,14 +100,13 @@ function render() {
   $("listWrap").hidden = items.length === 0;
   const pending = items.filter((i) => i.status === "waiting" || i.status === "error").length;
   const done = items.filter((i) => i.status === "done").length;
-  $("count").textContent = `${items.length} ${items.length === 1 ? "fitxer" : "fitxers"}` + (done ? ` · ${done} fets` : "");
+  $("count").textContent = `${items.length} ${items.length === 1 ? "fitxer" : "fitxers"}` + (done ? `, ${done} fets` : "");
   $("clear").hidden = !items.some((i) => i.status === "done" || i.status === "error");
 
   const list = $("list");
   list.replaceChildren();
   for (const it of items) {
     const li = el("li", "item");
-    li.append(el("span", "kind", ext(it.name)));
     const meta = el("div", "meta");
     meta.append(el("div", "name", it.name));
     const sub = el("div", "sub");
@@ -156,14 +140,13 @@ function render() {
       e.title = it.error || "";
       sub.append(e);
     } else {
-      sub.append(el("span", null, "A punt per transcriure"));
+      sub.append(el("span", null, "A la cua"));
     }
     meta.append(sub);
     li.append(meta);
 
     const right = el("div", "right");
-    const label = it.status === "working" ? STATE_LABEL.working : STATE_LABEL[it.status];
-    right.append(el("span", "state " + it.status, label));
+    if (it.status !== "waiting") right.append(el("span", "state " + it.status, STATE_LABEL[it.status]));
     if (it.status !== "working" && it.status !== "uploading") {
       const x = el("button", "x", "×");
       x.type = "button";
@@ -177,13 +160,13 @@ function render() {
 
   const running = state.running || uploads.length > 0;
   $("start").disabled = running || pending === 0;
-  $("start").textContent = state.running ? "Fent els subtítols…" : pending > 1 ? `Fes els subtítols (${pending})` : "Fes els subtítols";
+  $("start").textContent = state.running ? "Treballant…" : "Fes els subtítols";
   const status = $("status");
   status.classList.remove("err");
   status.textContent = state.message || (pending === 0 && done ? "Tot fet." : "");
 
   $("folder").textContent = state.out_dir || (browser ? state.out_default : "Al costat de cada fitxer");
-  $("changeFolder").textContent = browser ? "Obre" : state.out_dir ? "Al costat de cada fitxer" : "Canvia";
+  $("changeFolder").textContent = browser ? "Obre la carpeta" : state.out_dir ? "Torna al costat de cada fitxer" : "Canvia…";
 }
 
 // --- accions -----------------------------------------------------------------
@@ -274,7 +257,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (state) {
     buildOptions();
     render();
-    if (state.mode === "browser") $("privacy").textContent = "Tot es fa al teu ordinador";
   }
   poll();
 });

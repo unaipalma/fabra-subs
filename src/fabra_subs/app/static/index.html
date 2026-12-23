@@ -3,115 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FABRA · Subtítols en català</title>
+<meta name="color-scheme" content="light dark">
+<title>FABRA Subtítols</title>
 <link rel="stylesheet" href="app.css">
 <script src="app.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <svg class="mark" viewBox="0 0 34 22" aria-hidden="true">
-      <g fill="currentColor">
-        <rect x="0" y="8" width="2.4" height="6" rx="1.2"/><rect x="4.6" y="4" width="2.4" height="14" rx="1.2"/>
-        <rect x="9.2" y="0" width="2.4" height="22" rx="1.2"/><rect x="22.4" y="0" width="2.4" height="22" rx="1.2"/>
-        <rect x="27" y="5" width="2.4" height="12" rx="1.2"/><rect x="31.6" y="8.5" width="2.4" height="5" rx="1.2"/>
-      </g>
-      <circle cx="17" cy="11" r="2.6" fill="#B5461F"/>
-    </svg>
-    <span class="word">FABRA</span><span class="product">Subtítols</span>
-  </div>
-  <span class="pill-note" id="privacy">Tot es fa al teu ordinador</span>
-</header>
-
-<main class="layout">
-  <section class="work">
-    <div class="intro">
-      <h1>Subtítols en català,<br>sense pujar res enlloc.</h1>
-      <p>Arrossega un vídeo o un àudio i en tens el SRT amb punts, comes i el temps de cada frase.</p>
+<main class="app">
+  <section class="files" id="card">
+    <div class="drop" id="drop">
+      <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" fill="none"
+              stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p class="drop-title">Deixa anar aquí vídeos o àudios</p>
+      <button class="btn" id="pick" type="button">Tria fitxers…</button>
     </div>
-
-    <div class="mosaic" id="mosaic">
-      <div class="card" id="card">
-        <div class="drop" id="drop">
-          <svg class="drop-icon" viewBox="0 0 48 48" aria-hidden="true">
-            <rect x="6" y="10" width="36" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="2.4"/>
-            <path d="M15 27h18M15 32h11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M24 4v12M19 11l5 5 5-5" fill="none" stroke="#B5461F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <p class="drop-title">Arrossega aquí vídeos o àudios</p>
-          <p class="drop-sub">MP4, MOV, MKV, MP3, WAV, M4A, OGG… de qualsevol llargada</p>
-          <button class="btn ghost" id="pick" type="button">Tria fitxers</button>
-        </div>
-
-        <div class="list-wrap" id="listWrap" hidden>
-          <div class="list-head">
-            <span id="count"></span>
-            <span class="list-actions">
-              <button class="link" id="add" type="button">+ Afegeix</button>
-              <button class="link" id="clear" type="button" hidden>Treu els acabats</button>
-            </span>
-          </div>
-          <ul class="list" id="list"></ul>
-        </div>
-        <div class="drop-overlay" id="overlay"><span>Deixa'ls anar aquí</span></div>
+    <div class="list-wrap" id="listWrap" hidden>
+      <ul class="list" id="list"></ul>
+      <div class="list-foot">
+        <button class="btn small" id="add" type="button">Afegeix…</button>
+        <button class="btn small quiet" id="clear" type="button" hidden>Treu els acabats</button>
+        <span class="count" id="count"></span>
       </div>
     </div>
-    <p class="credits">
-      Model <a href="https://huggingface.co/palmaunai/fabra-stt-ca-conformer-transducer-large-v1" target="_blank" rel="noopener">FABRA STT v1</a>
-      (CC BY 4.0), basat en AINA (BSC). Puntuació de Softcatalà i majúscules d'UMUTeam.
-      <span id="version"></span>
-    </p>
+    <div class="drop-overlay"><span>Deixa'ls anar</span></div>
   </section>
 
-  <aside class="panel">
-    <div class="field">
-      <label class="label" for="model">Model</label>
-      <div class="select">
-        <select id="model"></select>
-      </div>
-      <p class="hint" id="modelNote"></p>
+  <section class="opts">
+    <div class="row">
+      <span class="key">Formats</span>
+      <div class="formats" id="formats"></div>
     </div>
-
-    <div class="field">
-      <span class="label">Formats</span>
-      <div class="chips" id="formats"></div>
-      <p class="hint" id="formatHint"></p>
-    </div>
-
-    <div class="field">
-      <span class="label">Text</span>
-      <label class="switch"><input type="checkbox" id="punct" checked><span class="track"></span>
-        <span class="switch-text">Punts, comes i majúscules</span></label>
-      <label class="switch"><input type="checkbox" id="digits" checked><span class="track"></span>
-        <span class="switch-text">Números en xifres <em>de l'11 amunt</em></span></label>
-      <div class="switch-row">
-        <label class="switch"><input type="checkbox" id="speakers"><span class="track"></span>
-          <span class="switch-text">Qui parla <em>experimental</em></span></label>
-        <div class="select small" id="speakersWrap" hidden>
-          <select id="speakersN">
-            <option value="auto">Automàtic</option>
-            <option value="2">2 veus</option><option value="3">3 veus</option><option value="4">4 veus</option>
-            <option value="5">5 veus</option><option value="6">6 veus</option><option value="7">7 veus</option>
-            <option value="8">8 veus</option>
+    <div class="row">
+      <span class="key">Text</span>
+      <div class="checks">
+        <label><input type="checkbox" id="punct" checked> Puntuació i majúscules</label>
+        <label><input type="checkbox" id="digits" checked> Números en xifres</label>
+        <label><input type="checkbox" id="speakers"> Qui parla
+          <select id="speakersN" class="mini" hidden>
+            <option value="auto">auto</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            <option value="7">7</option><option value="8">8</option>
           </select>
-        </div>
+        </label>
       </div>
     </div>
-
-    <div class="field">
-      <span class="label">Desa a</span>
+    <div class="row">
+      <span class="key">Desa</span>
       <div class="folder">
         <span class="folder-path" id="folder"></span>
-        <button class="link" id="changeFolder" type="button">Canvia</button>
+        <button class="btn small quiet" id="changeFolder" type="button">Canvia…</button>
       </div>
     </div>
-
-    <div class="go">
-      <button class="btn primary" id="start" type="button">Fes els subtítols</button>
-      <p class="status" id="status" aria-live="polite"></p>
+    <div class="row">
+      <span class="key">Model</span>
+      <select id="model" class="model"></select>
     </div>
+  </section>
 
-  </aside>
+  <footer class="bottom">
+    <p class="status" id="status" aria-live="polite"></p>
+    <button class="btn primary" id="start" type="button">Fes els subtítols</button>
+  </footer>
 </main>
 <input type="file" id="fileInput" multiple accept="audio/*,video/*,.mkv,.ts,.mts" hidden>
 </body>
