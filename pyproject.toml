@@ -26,7 +26,8 @@ dependencies = [
   # tokenizers 1.0 canvia l'API (no hi ha encode ni no_truncation)
   "tokenizers>=0.19,<1",
   "imageio-ffmpeg",
-  "tkinterdnd2",
+  # finestra pròpia (WebView2 a Windows, WebKit a macOS); si no n'hi ha, la pàgina s'obre al navegador
+  "pywebview>=5",
 ]
 
 [project.optional-dependencies]
@@ -41,7 +42,7 @@ test = ["pytest"]
 fabra-subs = "fabra_subs.cli:main"
 
 [project.gui-scripts]
-fabra-subs-gui = "fabra_subs.gui:main"
+fabra-subs-gui = "fabra_subs.app.main:main"
 
 [project.urls]
 Model = "https://huggingface.co/palmaunai/fabra-stt-ca-conformer-transducer-large-v1"

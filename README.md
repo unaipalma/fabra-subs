@@ -45,8 +45,12 @@ docker run --rm -v "$PWD:/dades" -v fabra-models:/models fabra-subs entrevista.m
 
 ## Ús
 
+La finestra fa servir el visor web del sistema (WebView2 a Windows, WebKit a macOS). Si no n'hi ha, com passa en
+molts Linux, s'obre al navegador; tot continua passant al teu ordinador, perquè el servidor només escolta a
+`127.0.0.1`.
+
 ```bash
-fabra-subs-gui                          # la finestra
+fabra-subs-gui                          # la finestra (--browser: al navegador)
 fabra-subs video.mp4                    # → video.srt al costat del vídeo
 fabra-subs video.mp4 -f srt,vtt,txt     # diversos formats
 fabra-subs reel.mp4 -f ass              # paraula a paraula, per a xarxes

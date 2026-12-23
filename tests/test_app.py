@@ -1,0 +1,79 @@
+"""La finestra: el servidor local respon només amb el testimoni i porta la llista de fitxers."""
+
+import json
+import urllib.error
+import urllib.request
+
+import pytest
+
+from fabra_subs.app.backend import Backend
+from fabra_subs.app.server import STATIC, make_server, serve_in_background
+
+
+@pytest.fixture()
+def app(tmp_path):
+    backend = Backend(mode="window")
+    server, url = make_server(backend)
+    serve_in_background(server)
+    base = url.split("/#")[0]
+    token = url.split("#t=")[1]
+    yield backend, base, token
+    server.shutdown()
+
+
+def call(base, path, token=None, body=None):
+    req = urllib.request.Request(base + path, method="GET" if body is None else "POST",
+                                 data=None if body is None else json.dumps(body).encode())
+    if token:
+        req.add_header("X-Fabra-Token", token)
+    with urllib.request.urlopen(req, timeout=5) as r:
+        return json.loads(r.read())
+
+
+def test_static_files_are_packaged():
+    for name in ("index.html", "app.js", "app.css", "trencadis.svg", "fonts/inter.woff2"):
+        assert (STATIC / name).is_file(), name
+
+
+def test_page_is_served(app):
+    _, base, _ = app
+    with urllib.request.urlopen(base + "/", timeout=5) as r:
+        assert b"Subt\xc3\xadtols" in r.read()
+
+
+def test_api_needs_token(app):
+    _, base, _ = app
+    with pytest.raises(urllib.error.HTTPError) as e:
+        call(base, "/api/state")
+    assert e.value.code == 403
+    with pytest.raises(urllib.error.HTTPError):
+        call(base, "/api/start", "dolent", {"formats": ["srt"]})
+
+
+def test_add_and_remove_files(app, tmp_path):
+    backend, base, token = app
+    a = tmp_path / "entrevista.mp4"
+    b = tmp_path / "nota.txt"
+    a.write_bytes(b"x")
+    b.write_bytes(b"x")
+    assert call(base, "/api/add_paths", token, {"paths": [str(a)]})["added"] == 1
+    assert call(base, "/api/add_paths", token, {"paths": [str(a)]})["added"] == 0  # no repeteix
+    assert call(base, "/api/add_paths", token, {"paths": [str(tmp_path)]})["added"] == 0  # carpeta: només vídeo/àudio
+    st = call(base, "/api/state", token)
+    assert [i["name"] for i in st["items"]] == ["entrevista.mp4"]
+    assert st["models"][0]["id"] == "fabra-v1"
+    call(base, "/api/remove", token, {"id": st["items"][0]["id"]})
+    assert call(base, "/api/state", token)["items"] == []
+
+
+def test_start_checks_input(app):
+    _, base, token = app
+    assert "format" in call(base, "/api/start", token, {"formats": []})["error"]
+    assert "Afegeix" in call(base, "/api/start", token, {"formats": ["srt"]})["error"]
+
+
+def test_path_traversal_is_refused(app):
+    _, base, _ = app
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(base + "/../backend.py", timeout=5)
+    assert e.value.code == 404
