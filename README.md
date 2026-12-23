@@ -93,10 +93,13 @@ ffmpeg -i reel.mp4 -vf ass=reel.ass -c:a copy reel_subtitulat.mp4
 
 ## Resultats
 
+> **Mesura pròpia, no oficial.** Són proves fetes per nosaltres, no un rànquing independent. El resultat oficial de
+> FABRA serà el del [Catalan ASR Arena](https://huggingface.co/spaces/BSC-LT/CATALAN-ASR-ARENA) del BSC.
+
 Mesurat amb **FLEURS català, dev** (404 clips, 78 min), en una CPU de 4 nuclis, normalització de FLEURS
 (minúscules, sense signes).
 
-| | WER | Velocitat | Mida |
+| | WER (mesura pròpia) | Velocitat | Mida |
 |---|---|---|---|
 | NeMo (`.nemo` original) | 5,18 % | 10,6× temps real | 480 MB + PyTorch |
 | **ONNX fp32 (per defecte)** | **5,13 %** | **12,5×** | 480 MB |
@@ -106,8 +109,8 @@ Mesurat amb **FLEURS català, dev** (404 clips, 78 min), en una CPU de 4 nuclis,
 Les xifres baixen tant perquè les referències de FLEURS escriuen els números en xifres: en els clips amb números, el
 WER passa del 19,1 % al 7,0 %.
 
-Puntuació (FLEURS dev, text de referència en blocs de 8 frases): punt F1 0,87, coma F1 0,75. Majúscules de noms
-propis a mitja frase: F1 0,81 (precisió 0,90).
+Puntuació (mesura pròpia, FLEURS dev, text de referència en blocs de 8 frases): punt F1 0,87, coma F1 0,75.
+Majúscules de noms propis a mitja frase: F1 0,81 (precisió 0,90).
 
 Qui parla: és **experimental**. S'ha provat amb reunions simulades en català de 2 a 6 veus, i encara no amb reunions
 reals. Amb `--speakers auto` detecta sol quants parlants hi ha (fins a 8). Si ho saps, `--speakers 3` evita que en
@@ -115,7 +118,8 @@ surtin de més. Quan dues persones parlen alhora, el text continua sortint barre
 
 ## Limitacions
 
-- Pensat per a català. El castellà no s'ha avaluat.
+- Pensat per a català. El castellà i les frases que barregen català i castellà només s'han provat amb una gravació
+  curta: van bé, però als canvis d'idioma a mitja frase falla més (per exemple, «así que» surt «així que»).
 - Pot normalitzar algunes formes dialectals cap a l'estàndard central.
 - La puntuació és automàtica: als subtítols per publicar, fes-hi una ullada.
 - Processa fitxers; no és en directe.
@@ -143,7 +147,7 @@ python packaging/build.py   # executables amb PyInstaller (dist/)
 Les etiquetes `v*` construeixen els executables de Windows, macOS i Linux i els pengen a la release, publiquen el
 paquet a PyPI i la imatge a `ghcr.io/unaipalma/fabra-subs`.
 
-Variables d'entorn útils: `FABRA_SUBS_MODEL` i `FABRA_SUBS_PUNCT_MODEL` (carpetes locals dels models, per funcionar
+Variables d'entorn útils: `FABRA_SUBS_MODEL`, `FABRA_SUBS_PUNCT_MODEL` i `FABRA_SUBS_CAPS_MODEL` (carpetes locals dels models, per funcionar
 sense internet), `FABRA_SUBS_NEMOTRON` (l'ONNX de Nemotron, si ja el tens), `FABRA_SUBS_CACHE` (on es desen els
 models de parlants), `HF_HOME` (memòria cau de Hugging Face).
 
@@ -155,7 +159,8 @@ producte, cita'ls.
 - **FABRA STT v1**, Unai Palma (CC BY 4.0), afinat a partir de `projecte-aina/stt_ca-es_conformer_transducer_large`
   del Projecte AINA / Barcelona Supercomputing Center (CC BY 4.0).
 - Puntuació: Softcatalà, `fullstop-catalan-punctuation-prediction` (MIT), sobre RoBERTa-ca del BSC (Apache-2.0).
-- Majúscules: UMUTeam, `catalan_capitalization_punctuation_restoration_int8` (Apache-2.0).
+- Majúscules: UMUTeam (Universitat de Múrcia), `catalan_capitalization_punctuation_restoration_int8` (Apache-2.0).
+  Se'n fa servir una còpia sense canvis dins del paquet ONNX de FABRA, carpeta `caps/`.
 - Parlants: NVIDIA Nemotron 3 Diarization (OpenMDW-1.1); per a més de 8 veus, pyannote segmentation-3.0 (MIT) i
   NVIDIA TitaNet small (CC BY 4.0). Tots en l'exportació de sherpa-onnx.
 - [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0), també per a la lògica de `nemotron.py`, i ffmpeg

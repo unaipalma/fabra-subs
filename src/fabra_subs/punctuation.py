@@ -6,7 +6,8 @@ Dos models petits en ONNX, que treballen paraula a paraula (els temps no canvien
   (MIT; base BSC RoBERTa-ca, Apache-2.0), entrenat amb text llarg (Europarl).
   Exportat a ONNX int8 dins del repo del model ONNX de FABRA, carpeta `punct/`.
 - Majúscules de noms propis: UMUTeam,
-  `UMUTeam/catalan_capitalization_punctuation_restoration_int8` (Apache-2.0).
+  `UMUTeam/catalan_capitalization_punctuation_restoration_int8` (Apache-2.0). Se'n fa servir la còpia de la
+  carpeta `caps/` del paquet de FABRA, perquè tot es baixi d'un sol lloc.
 
 Mesurat amb FLEURS dev (text de referència en blocs de 8 frases): punt F1 0,87,
 coma F1 0,75; noms propis a mitja frase F1 0,81. Vegeu el README.
@@ -23,7 +24,7 @@ import numpy as np
 from .subtitles import Word
 
 PUNCT_MODEL = os.environ.get("FABRA_SUBS_PUNCT_MODEL", "palmaunai/fabra-stt-ca-v1-onnx:punct")
-CAPS_MODEL = "UMUTeam/catalan_capitalization_punctuation_restoration_int8"
+CAPS_MODEL = os.environ.get("FABRA_SUBS_CAPS_MODEL", "palmaunai/fabra-stt-ca-v1-onnx:caps")
 WINDOW = 150   # paraules per finestra (els models admeten 512 subparaules)
 OVERLAP = 30   # context a cada costat que no s'aprofita
 ELISIONS = ("l'", "d'", "s'", "n'", "m'", "t'")
