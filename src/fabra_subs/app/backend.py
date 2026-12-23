@@ -246,8 +246,7 @@ class Backend:
                 self.loading = False
             self.pipe_key = key
         self.pipe.opts.numbers = "digits" if opts.get("digits", True) else "words"
-        sp = opts.get("speakers")
-        self.pipe.opts.speakers = None if not sp else (-1 if sp == "auto" else int(sp))
+        self.pipe.opts.speakers = None  # qui parla només és a la CLI (--speakers)
         return self.pipe
 
     def _work(self, todo: list[Item], formats: list[str], opts: dict) -> None:

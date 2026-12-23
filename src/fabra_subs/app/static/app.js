@@ -17,7 +17,7 @@ let uploads = [];          // fitxers que s'estan pujant (només al navegador)
 let prefs = loadPrefs();
 
 function loadPrefs() {
-  const base = { formats: ["srt"], punctuation: true, digits: true, speakers: false, speakersN: "auto", model: null };
+  const base = { formats: ["srt"], punctuation: true, digits: true, model: null };
   try { return Object.assign(base, JSON.parse(localStorage.getItem("fabra-subs") || "{}")); } catch { return base; }
 }
 function savePrefs() { try { localStorage.setItem("fabra-subs", JSON.stringify(prefs)); } catch { /* res */ } }
@@ -76,21 +76,16 @@ function buildOptions() {
   }
   paintFormats();
 
-  for (const [id, key] of [["punct", "punctuation"], ["digits", "digits"], ["speakers", "speakers"]]) {
+  for (const [id, key] of [["punct", "punctuation"], ["digits", "digits"]]) {
     $(id).checked = !!prefs[key];
-    $(id).onchange = () => { prefs[key] = $(id).checked; savePrefs(); paintSpeakers(); };
+    $(id).onchange = () => { prefs[key] = $(id).checked; savePrefs(); };
   }
-  $("speakersN").value = prefs.speakersN;
-  $("speakersN").onchange = () => { prefs.speakersN = $("speakersN").value; savePrefs(); };
-  paintSpeakers();
   document.title = "FABRA Subtítols " + state.version;
 }
 
 function paintFormats() {
   for (const b of $("formats").children) b.setAttribute("aria-pressed", prefs.formats.includes(b.dataset.fmt));
 }
-
-function paintSpeakers() { $("speakersN").hidden = !prefs.speakers; }
 
 // --- llista ----------------------------------------------------------------
 function render() {
@@ -191,7 +186,6 @@ async function start() {
     formats: prefs.formats,
     punctuation: prefs.punctuation,
     digits: prefs.digits,
-    speakers: prefs.speakers ? prefs.speakersN : null,
   };
   const r = await api("start", opts);
   if (r.error) {
