@@ -31,7 +31,7 @@ def call(base, path, token=None, body=None):
 
 
 def test_static_files_are_packaged():
-    for name in ("index.html", "app.js", "app.css"):
+    for name in ("index.html", "app.js", "app.css", "icon.png"):
         assert (STATIC / name).is_file(), name
 
 

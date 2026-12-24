@@ -58,7 +58,12 @@ def _window(backend: Backend, url: str) -> bool:
         window = webview.create_window(TITLE, url, width=640, height=580, min_size=(520, 480),
                                        background_color="#F4F4F5", text_select=False)
         backend.window = window
-        webview.start(bind, window)
+        icon = None
+        if not sys.platform.startswith("win"):  # a Windows la treu del mateix .exe
+            from .server import STATIC
+
+            icon = str(STATIC / "icon.png")
+        webview.start(bind, window, icon=icon)
         return True
     except Exception:
         backend.window = None

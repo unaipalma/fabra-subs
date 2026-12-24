@@ -11,6 +11,7 @@ from pathlib import Path
 import PyInstaller.__main__
 
 HERE = Path(__file__).parent
+ICON = HERE / "icon" / ("fabra-subs.icns" if sys.platform == "darwin" else "fabra-subs.ico")
 COMMON = [
     "--noconfirm", "--clean", "--onefile",
     "--collect-all", "sherpa_onnx",
@@ -21,6 +22,7 @@ COMMON = [
     "--collect-data", "fabra_subs",   # la pàgina de la finestra (app/static)
     "--exclude-module", "torch",
     "--exclude-module", "nemo",
+    "--icon", str(ICON),
 ]
 
 PyInstaller.__main__.run([str(HERE / "fabra_subs_cli.py"), "--name", "fabra-subs", "--console", *COMMON])
