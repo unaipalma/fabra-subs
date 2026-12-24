@@ -1,31 +1,29 @@
 # fabra-subs
 
-[![tests](https://github.com/unaipalma/fabra-subs/actions/workflows/tests.yml/badge.svg)](https://github.com/unaipalma/fabra-subs/actions/workflows/tests.yml)
+[![tests](https://github.com/unaipalma/fabra-subs/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/unaipalma/fabra-subs/actions/workflows/tests.yml)
 [![executables](https://github.com/unaipalma/fabra-subs/actions/workflows/build-exe.yml/badge.svg)](https://github.com/unaipalma/fabra-subs/actions/workflows/build-exe.yml)
-[![llicència](https://img.shields.io/badge/llic%C3%A8ncia-Apache--2.0-blue)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![llicència](https://img.shields.io/badge/llic%C3%A8ncia-Apache--2.0-blue)](https://github.com/unaipalma/fabra-subs/blob/main/LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?logo=python&logoColor=white)](https://github.com/unaipalma/fabra-subs/blob/main/pyproject.toml)
 [![Windows · macOS · Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-CPU-555)](#instal%C2%B7laci%C3%B3)
 [![model a Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-FABRA%20STT%20v1-FFD21E)](https://huggingface.co/palmaunai/fabra-stt-ca-v1-onnx)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Unai%20Palma-0A66C2?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIwLjQ1IDIwLjQ1aC0zLjU2di01LjU3YzAtMS4zMy0uMDItMy4wNC0xLjg1LTMuMDQtMS44NSAwLTIuMTQgMS40NS0yLjE0IDIuOTR2NS42N0g5LjM1VjloMy40MXYxLjU2aC4wNWMuNDgtLjkgMS42NC0xLjg1IDMuMzctMS44NSAzLjYgMCA0LjI3IDIuMzcgNC4yNyA1LjQ2djYuMjh6TTUuMzQgNy40M2EyLjA2IDIuMDYgMCAxIDEgMC00LjEzIDIuMDYgMi4wNiAwIDAgMSAwIDQuMTN6TTcuMTIgMjAuNDVIMy41NlY5aDMuNTZ2MTEuNDV6TTIyLjIyIDBIMS43N0MuNzkgMCAwIC43NyAwIDEuNzN2MjAuNTRDMCAyMy4yMy43OSAyNCAxLjc3IDI0aDIwLjQ1Yy45OCAwIDEuNzgtLjc3IDEuNzgtMS43M1YxLjczQzI0IC43NyAyMy4yIDAgMjIuMjIgMHoiLz48L3N2Zz4K)](https://www.linkedin.com/in/unaipalma)
 [![release](https://img.shields.io/github/v/release/unaipalma/fabra-subs?label=versi%C3%B3)](https://github.com/unaipalma/fabra-subs/releases/latest)
 [![baixades](https://img.shields.io/github/downloads/unaipalma/fabra-subs/total?label=baixades)](https://github.com/unaipalma/fabra-subs/releases)
-<!-- Quan s'hagi publicat a PyPI, descomenta aquesta:
 [![PyPI](https://img.shields.io/pypi/v/fabra-subs)](https://pypi.org/project/fabra-subs/)
--->
 
 **Subtítols en català, ben fets, per a qualsevol vídeo o àudio. Al teu ordinador, sense internet un cop instal·lat.**
 
 Escrius `fabra-subs video.mp4` i en surt un `.srt` amb puntuació, majúscules, números en xifres i talls de línia com
 els d'un subtitulador. Funciona a **Windows, macOS i Linux**, en CPU, i no necessita PyTorch.
 
-![fabra-subs a la terminal](docs/cli.png)
+![fabra-subs a la terminal](https://raw.githubusercontent.com/unaipalma/fabra-subs/main/docs/cli.png)
 
 Si no vols terminal, hi ha una finestra senzilla (`fabra-subs-gui`, o l'executable de Windows): hi deixes anar els
 fitxers, tries el format i prou.
 
-<img src="docs/finestra.png" alt="La finestra de fabra-subs" width="480">
+<img src="https://raw.githubusercontent.com/unaipalma/fabra-subs/main/docs/finestra.png" alt="La finestra de fabra-subs" width="480">
 
-![Subtítols ASS paraula a paraula](docs/karaoke.gif)
+![Subtítols ASS paraula a paraula](https://raw.githubusercontent.com/unaipalma/fabra-subs/main/docs/karaoke.gif)
 
 *English: offline Catalan subtitles (SRT, VTT, ASS karaoke, TXT, JSON) for any video or audio, with punctuation,
 capitalisation and numbers as digits. Windows/macOS/Linux, CPU, no PyTorch. Uses the FABRA STT model.*
@@ -51,7 +49,7 @@ informació» i després «Executa igualment».
 ### Amb Python (Windows, macOS, Linux)
 
 ```bash
-pip install git+https://github.com/unaipalma/fabra-subs
+pip install fabra-subs
 ```
 
 Cal Python 3.10 o més nou. No cal instal·lar ffmpeg: ja ve inclòs (si en tens un al sistema, es fa servir aquell).
@@ -99,6 +97,18 @@ ffmpeg -i reel.mp4 -vf ass=reel.ass -c:a copy reel_subtitulat.mp4
 | `--max-chars / --max-lines / --max-duration` | `42 / 2 / 6` | format dels subtítols |
 | `--engine nemo` | `onnx` | el model `.nemo` original (cal `pip install "fabra-subs[nemo]"`) |
 | `--overwrite`, `-q`, `--stdout` | | sobreescriure, silenci, per pantalla |
+
+## Amb una IA
+
+Qualsevol assistent que pugui fer servir una terminal (Claude Code, Codex, Cursor, Gemini CLI…) ja el pot fer servir
+sense res més. Digues-li, per exemple: «instal·la `fabra-subs` amb pip i fes-me els subtítols de `entrevista.mp4`».
+Per a una IA, el més còmode és treure el text per la sortida estàndard:
+
+```bash
+pip install fabra-subs
+fabra-subs entrevista.mp4 --stdout -f txt -q      # només el text
+fabra-subs entrevista.mp4 --stdout -f json -q     # amb els temps de cada paraula
+```
 
 ## Altres models
 
