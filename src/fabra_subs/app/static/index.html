@@ -53,10 +53,19 @@
       <span class="key">Model</span>
       <select id="model" class="model"></select>
     </div>
+    <div class="row" id="customRow" hidden>
+      <span class="key"></span>
+      <div class="folder">
+        <input id="customModel" class="custom" type="text" spellcheck="false"
+               placeholder="usuari/model de Hugging Face o carpeta" aria-label="Un altre model">
+        <button class="btn small quiet" id="pickModel" type="button">Carpeta…</button>
+      </div>
+    </div>
   </section>
 
   <footer class="bottom">
     <p class="status" id="status" aria-live="polite"></p>
+    <button class="btn quiet" id="openOut" type="button" hidden>Obre la carpeta</button>
     <button class="btn primary" id="start" type="button">Fes els subtítols</button>
   </footer>
 </main>

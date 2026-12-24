@@ -72,6 +72,15 @@ def test_start_checks_input(app):
     assert "Afegeix" in call(base, "/api/start", token, {"formats": ["srt"]})["error"]
 
 
+def test_other_model_needs_a_name(app, tmp_path):
+    _, base, token = app
+    f = tmp_path / "a.wav"
+    f.write_bytes(b"x")
+    call(base, "/api/add_paths", token, {"paths": [str(f)]})
+    r = call(base, "/api/start", token, {"formats": ["srt"], "model": "custom", "custom_model": " "})
+    assert "Hugging Face" in r["error"]
+
+
 def test_path_traversal_is_refused(app):
     _, base, _ = app
     with pytest.raises(urllib.error.HTTPError) as e:

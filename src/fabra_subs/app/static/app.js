@@ -17,7 +17,7 @@ let uploads = [];          // fitxers que s'estan pujant (només al navegador)
 let prefs = loadPrefs();
 
 function loadPrefs() {
-  const base = { formats: ["srt"], punctuation: true, digits: true, model: null };
+  const base = { formats: ["srt"], punctuation: true, digits: true, model: null, custom: "" };
   try { return Object.assign(base, JSON.parse(localStorage.getItem("fabra-subs") || "{}")); } catch { return base; }
 }
 function savePrefs() { try { localStorage.setItem("fabra-subs", JSON.stringify(prefs)); } catch { /* res */ } }
@@ -54,10 +54,22 @@ function buildOptions() {
     o.value = m.id;
     sel.append(o);
   }
-  if (!state.models.some((m) => m.id === prefs.model)) prefs.model = state.models[0].id;
+  const other = el("option", null, "Un altre model…");
+  other.value = "custom";
+  sel.append(other);
+  if (prefs.model !== "custom" && !state.models.some((m) => m.id === prefs.model)) prefs.model = state.models[0].id;
   sel.value = prefs.model;
-  sel.disabled = state.models.length < 2;
-  sel.onchange = () => { prefs.model = sel.value; savePrefs(); };
+  const custom = $("customModel");
+  custom.value = prefs.custom || "";
+  const showCustom = () => { $("customRow").hidden = sel.value !== "custom"; };
+  showCustom();
+  sel.onchange = () => { prefs.model = sel.value; savePrefs(); showCustom(); if (sel.value === "custom") custom.focus(); };
+  custom.oninput = () => { prefs.custom = custom.value.trim(); savePrefs(); };
+  $("pickModel").hidden = state.mode === "browser";
+  $("pickModel").onclick = async () => {
+    const r = await api("pick_model_folder", {});
+    if (r.path) { custom.value = r.path; prefs.custom = r.path; savePrefs(); }
+  };
 
   const chips = $("formats");
   chips.replaceChildren();
@@ -95,7 +107,7 @@ function render() {
   $("listWrap").hidden = items.length === 0;
   const pending = items.filter((i) => i.status === "waiting" || i.status === "error").length;
   const done = items.filter((i) => i.status === "done").length;
-  $("count").textContent = `${items.length} ${items.length === 1 ? "fitxer" : "fitxers"}` + (done ? `, ${done} fets` : "");
+  $("count").textContent = `${items.length} ${items.length === 1 ? "fitxer" : "fitxers"}` + (done ? `, ${done} ${done === 1 ? "fet" : "fets"}` : "");
   $("clear").hidden = !items.some((i) => i.status === "done" || i.status === "error");
 
   const list = $("list");
@@ -158,13 +170,18 @@ function render() {
   $("start").textContent = state.running ? "Treballant…" : "Fes els subtítols";
   const status = $("status");
   status.classList.remove("err");
-  status.textContent = state.message || (pending === 0 && done ? "Tot fet." : "");
+  if (flash) { status.textContent = flash; status.classList.add("err"); }
+  else status.textContent = state.message || (pending === 0 && done ? "Tot fet." : "");
+  $("openOut").hidden = browser || running || !done;
 
   $("folder").textContent = state.out_dir || (browser ? state.out_default : "Al costat de cada fitxer");
   $("changeFolder").textContent = browser ? "Obre la carpeta" : state.out_dir ? "Torna al costat de cada fitxer" : "Canvia…";
 }
 
 // --- accions -----------------------------------------------------------------
+let flash = "";  // l'últim error de «Fes els subtítols»; es queda fins que es torna a provar o es canvia res
+document.addEventListener("input", () => { if (flash) { flash = ""; render(); } });
+document.addEventListener("change", () => { if (flash) { flash = ""; render(); } });
 async function refresh() {
   try {
     state = await api("state");
@@ -183,16 +200,15 @@ function poll() {
 async function start() {
   const opts = {
     model: prefs.model,
+    custom_model: prefs.model === "custom" ? prefs.custom : "",
     formats: prefs.formats,
     punctuation: prefs.punctuation,
     digits: prefs.digits,
   };
   const r = await api("start", opts);
-  if (r.error) {
-    $("status").textContent = r.error;
-    $("status").classList.add("err");
-    return;
-  }
+  flash = r.error || "";
+  render();
+  if (r.error) return;
   refresh();
 }
 
@@ -240,6 +256,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("add").onclick = pick;
   $("clear").onclick = () => api("clear_done", {}).then(refresh);
   $("start").onclick = start;
+  $("openOut").onclick = () => api("open_folder", {});
   $("fileInput").onchange = (e) => { uploadFiles(e.target.files); e.target.value = ""; };
   $("changeFolder").onclick = async () => {
     if (state.mode === "browser") await api("open_folder", {});

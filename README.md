@@ -84,6 +84,22 @@ ffmpeg -i reel.mp4 -vf ass=reel.ass -c:a copy reel_subtitulat.mp4
 | `--engine nemo` | `onnx` | el model `.nemo` original (cal `pip install "fabra-subs[nemo]"`) |
 | `--overwrite`, `-q`, `--stdout` | | sobreescriure, silenci, per pantalla |
 
+## Altres models
+
+Per defecte fa servir FABRA, però hi pots posar un altre model, des de la consola amb `--model` o des de la finestra amb
+«Model → Un altre model…». Pot ser una carpeta del teu ordinador o un repositori de Hugging Face:
+
+```bash
+fabra-subs video.mp4 --model C:\models\el-meu-model     # una carpeta
+fabra-subs video.mp4 --model usuari/el-seu-model        # un repositori de Hugging Face
+```
+
+De moment ha de ser un transductor de NeMo exportat a ONNX, amb `encoder.onnx`, `decoder.onnx`, `joiner.onnx` i
+`tokens.txt` (o les versions `.int8.onnx` amb `--precision int8`), com el que publica
+[sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/) per als models de NeMo. Amb el model d'AINA
+(`projecte-aina/stt_ca-es_conformer_transducer_large`, exportat així) funciona. Whisper i Zipformer encara no hi van, i
+si li passes un model que no sap fer servir t'ho diu.
+
 ## Què fa per dins
 
 1. **Àudio:** qualsevol format que llegeixi ffmpeg, a 16 kHz mono.

@@ -219,9 +219,19 @@ class Backend:
                 it.status, it.progress, it.error, it.note = "waiting", 0.0, None, None
         if not todo:
             return "Afegeix primer algun vídeo o àudio."
+        if opts.get("model") == "custom" and not str(opts.get("custom_model") or "").strip():
+            return "Escriu el repositori de Hugging Face o tria la carpeta del model."
         self.worker = threading.Thread(target=self._work, args=(todo, formats, opts), daemon=True)
         self.worker.start()
         return None
+
+    def pick_model_folder(self) -> str | None:
+        if self.window is None:
+            return None
+        import webview
+
+        res = self.window.create_file_dialog(webview.FileDialog.FOLDER)
+        return str(res[0] if isinstance(res, (list, tuple)) else res) if res else None
 
     def _say(self, msg: str) -> None:
         # Només es mostren els missatges de quan es preparen els models (baixades); la resta ja surt a la llista.
@@ -232,7 +242,11 @@ class Backend:
     def _pipeline(self, opts: dict):
         from ..pipeline import Options, Pipeline
 
-        model = next((m for m in MODELS if m.id == opts.get("model")), MODELS[0])
+        custom = str(opts.get("custom_model") or "").strip()
+        if opts.get("model") == "custom" and custom:
+            model = ModelChoice("custom:" + custom, custom, "", model=custom)
+        else:
+            model = next((m for m in MODELS if m.id == opts.get("model")), MODELS[0])
         punct = bool(opts.get("punctuation", True))
         key = (model.id, punct)
         if self.pipe is None or self.pipe_key != key:
@@ -256,8 +270,9 @@ class Backend:
         except Exception as e:  # sense models no es pot fer res
             with self.lock:
                 for it in todo:
-                    it.status, it.error = "error", f"No s'han pogut carregar els models: {e}"
+                    it.status, it.error = "error", f"No s'ha pogut carregar el model: {e}"
             self.message = ""
+            self.pipe, self.pipe_key = None, None
             traceback.print_exc()
             return
         for it in todo:
@@ -292,3 +307,18 @@ class Backend:
                         str(e) if isinstance(e, AudioError) else f"Error inesperat: {e.__class__.__name__}: {e}"
                     )
         self.message = ""
+        self._release_later()
+
+    def _release_later(self, after: float = 120.0) -> None:
+        """Allibera la memòria dels models si en dos minuts no s'ha tornat a començar res."""
+        self.finished_at = stamp = time.monotonic()
+
+        def release():
+            time.sleep(after)
+            if not self.running and self.finished_at == stamp:
+                import gc
+
+                self.pipe, self.pipe_key = None, None
+                gc.collect()
+
+        threading.Thread(target=release, daemon=True).start()
