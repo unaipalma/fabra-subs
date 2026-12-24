@@ -40,8 +40,14 @@ capitalisation and numbers as digits. Windows/macOS/Linux, CPU, no PyTorch. Uses
 
 ### Windows sense res instal·lat
 
-Baixa `fabra-subs-windows.zip` de les [Releases](https://github.com/unaipalma/fabra-subs/releases), descomprimeix-lo
-i obre **FABRA-Subtitols.exe**. La primera vegada baixa els models (uns 700 MB) i després funciona sense internet.
+A les [Releases](https://github.com/unaipalma/fabra-subs/releases) n'hi ha dues versions:
+
+- **Instal·lador** (`fabra-subs-windows-setup.exe`): no demana administrador, posa FABRA Subtítols al menú d'inici
+  i l'ordre `fabra-subs` a la terminal, i es desinstal·la des de la configuració de Windows com qualsevol programa.
+- **Portable** (`fabra-subs-windows-portable.zip`): un sol `fabra-subs.exe` que pots posar on vulguis, fins i tot en un
+  USB. Amb doble clic obre la finestra; des d'una terminal fa de consola (`fabra-subs.exe video.mp4`).
+
+La primera vegada baixa els models (uns 700 MB) a la carpeta de l'usuari, i després funciona sense internet.
 
 L'executable no està signat, així que Windows pot avisar amb «Windows ha protegit l'ordinador». Prem «Més
 informació» i després «Executa igualment».

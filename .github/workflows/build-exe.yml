@@ -1,7 +1,7 @@
 name: executables
 
-# Construeix FABRA-Subtitols.exe (finestra) i fabra-subs.exe (consola) per a Windows,
-# i els binaris equivalents per a macOS i Linux. Amb una etiqueta v*, els penja a la release.
+# Windows: un .exe portable (finestra i consola en un) i un instal·lador. macOS i Linux: finestra i consola.
+# Amb una etiqueta v*, ho penja tot a la release.
 on:
   workflow_dispatch:
   push:
@@ -24,28 +24,41 @@ jobs:
           python-version: "3.12"
       - run: pip install . pyinstaller
       - run: python packaging/build.py
-      - name: Prova ràpida (consola)
-        run: |
-          dist/fabra-subs --version
-          dist/fabra-subs --selftest
-      - name: Prova ràpida (finestra, sense obrir-la)
+      - name: Prova ràpida
         shell: bash
-        env:
-          FABRA_SUBS_SELFTEST: "1"
         run: |
           case "${{ runner.os }}" in
-            Windows) ./dist/FABRA-Subtitols.exe ;;
-            macOS)   ./dist/FABRA-Subtitols.app/Contents/MacOS/FABRA-Subtitols ;;
-            Linux)   ./dist/FABRA-Subtitols ;;
+            Windows)
+              for exe in dist/portable/fabra-subs.exe dist/fabra-subs/fabra-subs.exe; do
+                "$exe" --version && "$exe" --selftest
+              done
+              FABRA_SUBS_SELFTEST=1 dist/portable/fabra-subs.exe --finestra
+              FABRA_SUBS_SELFTEST=1 dist/fabra-subs/FABRA-Subtitols.exe ;;
+            macOS)
+              dist/fabra-subs --version && dist/fabra-subs --selftest
+              FABRA_SUBS_SELFTEST=1 ./dist/FABRA-Subtitols.app/Contents/MacOS/FABRA-Subtitols ;;
+            Linux)
+              dist/fabra-subs --version && dist/fabra-subs --selftest
+              FABRA_SUBS_SELFTEST=1 ./dist/FABRA-Subtitols ;;
           esac
+      - name: Instal·lador (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $v = (python -c "import fabra_subs; print(fabra_subs.__version__)")
+          & $iscc "/DVersio=$v" packaging\windows-setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Empaqueta
         shell: bash
         run: |
-          cd dist
           case "${{ runner.os }}" in
-            Windows) 7z a ../fabra-subs-windows.zip FABRA-Subtitols.exe fabra-subs.exe ;;
-            macOS)   zip -qr ../fabra-subs-macos.zip FABRA-Subtitols.app fabra-subs ;;
-            Linux)   tar czf ../fabra-subs-linux.tar.gz FABRA-Subtitols fabra-subs ;;
+            Windows)
+              7z a fabra-subs-windows-portable.zip ./dist/portable/fabra-subs.exe
+              cp dist/fabra-subs-windows-setup.exe . ;;
+            macOS)   (cd dist && zip -qr ../fabra-subs-macos.zip FABRA-Subtitols.app fabra-subs) ;;
+            Linux)   (cd dist && tar czf ../fabra-subs-linux.tar.gz FABRA-Subtitols fabra-subs) ;;
           esac
       - uses: actions/upload-artifact@v4
         with:

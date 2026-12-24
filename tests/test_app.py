@@ -1,6 +1,7 @@
 """La finestra: el servidor local respon només amb el testimoni i porta la llista de fitxers."""
 
 import json
+import sys
 import urllib.error
 import urllib.request
 
@@ -99,3 +100,23 @@ def test_cli_expands_folders_and_globs(tmp_path):
     files, missing = expand_inputs([str(tmp_path / "*.mp4"), str(tmp_path / "a.mp4"), str(tmp_path / "no.mp4")])
     assert [f.name for f in files] == ["a.mp4"]          # sense repetits
     assert missing == [str(tmp_path / "no.mp4")]
+
+
+def test_launcher_sends_arguments_to_the_cli(monkeypatch):
+    from fabra_subs import cli, launcher
+
+    seen = {}
+    monkeypatch.setattr(cli, "main", lambda args: seen.setdefault("cli", args) and 0)
+    launcher.main(["video.mp4", "-f", "srt"])
+    assert seen["cli"] == ["video.mp4", "-f", "srt"]
+    assert launcher._own_console() is False or sys.platform.startswith("win")
+
+
+def test_launcher_finestra_opens_the_window(monkeypatch):
+    from fabra_subs import launcher
+    from fabra_subs.app import main as app_main
+
+    seen = {}
+    monkeypatch.setattr(app_main, "main", lambda args: seen.setdefault("gui", args))
+    launcher.main(["--finestra", "--browser"])
+    assert seen["gui"] == ["--browser"]
