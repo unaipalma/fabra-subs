@@ -141,4 +141,4 @@ def test_selftest_runs():
     pytest.importorskip("sherpa_onnx")
     from fabra_subs.selftest import run
 
-    assert len(run()) == 3
+    assert len(run()) >= 3  # 4 si hi ha faster-whisper

@@ -22,10 +22,13 @@ COMMON = [
     "--collect-all", "onnxruntime",
     "--collect-all", "tokenizers",
     "--collect-all", "imageio_ffmpeg",
+    "--collect-all", "ctranslate2",      # -m whisper
+    "--collect-all", "faster_whisper",
     "--collect-submodules", "fabra_subs",
     "--collect-data", "fabra_subs",   # la pàgina de la finestra (app/static)
     "--exclude-module", "torch",
     "--exclude-module", "nemo",
+    "--exclude-module", "av",          # faster-whisper el fa servir per llegir fitxers; nosaltres li passem l'àudio
     "--icon", str(ICON),
 ]
 

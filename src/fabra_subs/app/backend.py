@@ -34,8 +34,22 @@ class ModelChoice:
     model: str | None = None   # None: el per defecte del motor
 
 
-# La llista curta de models provats. El primer és el per defecte.
-MODELS = [ModelChoice("fabra-v1", "FABRA STT v1", "Català · el model per defecte")]
+def _choices() -> list[ModelChoice]:
+    """La llista curta de models provats (models.CATALOG). El primer és el per defecte."""
+    import importlib.util
+
+    from ..models import CATALOG, WHISPER
+
+    out = []
+    for m in CATALOG:
+        if m.kind == WHISPER and importlib.util.find_spec("faster_whisper") is None:
+            continue  # instal·lat sense fabra-subs[whisper]
+        note = m.note if m is CATALOG[0] else f"{m.note} · {m.size} la primera vegada"
+        out.append(ModelChoice(m.id, m.name, note, model=None if m is CATALOG[0] else m.id))
+    return out
+
+
+MODELS = _choices()
 
 
 @dataclass
@@ -130,10 +144,17 @@ class Backend:
                 else:
                     candidates = [path]
                 for q in candidates:
-                    if q.is_file() and q not in known:
-                        self.items.append(Item(next(self.ids), q, q.name))
-                        known.add(q)
-                        added += 1
+                    if not q.is_file():
+                        continue
+                    if q in known:  # ja hi és: si estava fet, es torna a fer (p. ex. amb un altre model)
+                        for it in self.items:
+                            if it.path == q and it.status == "done" and not self.running:
+                                it.status, it.progress, it.note, it.outputs = "waiting", 0.0, None, []
+                                added += 1
+                        continue
+                    self.items.append(Item(next(self.ids), q, q.name))
+                    known.add(q)
+                    added += 1
         return added
 
     def add_upload(self, name: str, stream, length: int) -> None:
@@ -293,13 +314,13 @@ class Backend:
                 folder.mkdir(parents=True, exist_ok=True)
                 outs = []
                 for fmt in formats:
-                    target = folder / f"{it.path.stem}.{fmt}"
+                    target = free_name(folder, it.path.stem, fmt)
                     target.write_text(pipe.render(res, fmt), encoding="utf-8")
                     outs.append(str(target))
                 with self.lock:
                     it.outputs, it.folder, it.duration = outs, str(folder), res.duration
                     it.status, it.progress = "done", 1.0
-                    it.note = f"{res.speed:.0f}× més ràpid que el temps real"
+                    it.note = speed_note(res.speed)
             except Exception as e:
                 traceback.print_exc()
                 with self.lock:
@@ -322,3 +343,21 @@ class Backend:
                 gc.collect()
 
         threading.Thread(target=release, daemon=True).start()
+
+
+def free_name(folder: Path, stem: str, fmt: str) -> Path:
+    """«video.srt» o, si ja n'hi ha un, «video (2).srt», «video (3).srt»…: la finestra no esborra mai res."""
+    target = folder / f"{stem}.{fmt}"
+    n = 2
+    while target.exists():
+        target = folder / f"{stem} ({n}).{fmt}"
+        n += 1
+    return target
+
+
+def speed_note(speed: float) -> str:
+    if speed >= 1.5:
+        return f"{speed:.0f}× més ràpid que el temps real"
+    if speed >= 0.95:
+        return "més o menys al temps real"
+    return f"{1 / speed:.1f}× més lent que el temps real".replace(".", ",") if speed > 0 else ""

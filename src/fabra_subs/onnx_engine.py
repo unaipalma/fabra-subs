@@ -42,9 +42,10 @@ def resolve_onnx_model(model: str, precision: str = "fp32") -> dict[str, Path]:
     files = _files(path, precision)
     if files is None:
         raise RuntimeError(
-            f"{model} no és un model que fabra-subs sàpiga fer servir. Ara mateix només accepta transductors de NeMo "
+            f"{model} no és un model que fabra-subs sàpiga fer servir. Accepta transductors de NeMo "
             f"exportats a ONNX (encoder, decoder i joiner{'.int8' if precision == 'int8' else ''}.onnx i tokens.txt), "
-            "com FABRA o AINA. Whisper i Zipformer encara no."
+            "com FABRA o AINA, o Whisper en format CTranslate2 (faster-whisper). Escriu «fabra-subs --models» per "
+            "veure els models provats."
         )
     return files
 
@@ -68,6 +69,10 @@ class OnnxTranscriber:
         provider = "cuda" if device == "cuda" else "cpu"
         self.device = f"{provider}, onnx {precision}"
         self.name = model
+        self.label = model
+        from .models import tokens_have_punctuation
+
+        self.punctuated = tokens_have_punctuation(files["tokens"])
         self.recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
             encoder=str(files["encoder"]),
             decoder=str(files["decoder"]),

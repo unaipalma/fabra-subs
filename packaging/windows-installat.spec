@@ -10,13 +10,13 @@ HERE = Path(SPECPATH)
 ICON = str(HERE / "icon" / "fabra-subs.ico")
 
 datas, binaries, hidden = [], [], collect_submodules("fabra_subs")
-for pkg in ("sherpa_onnx", "onnxruntime", "tokenizers", "imageio_ffmpeg", "webview", "clr_loader", "pythonnet"):
+for pkg in ("sherpa_onnx", "onnxruntime", "tokenizers", "imageio_ffmpeg", "ctranslate2", "faster_whisper", "webview", "clr_loader", "pythonnet"):
     d, b, h = collect_all(pkg)
     datas += d
     binaries += b
     hidden += h
 datas += collect_data_files("fabra_subs")
-excludes = ["torch", "nemo"]
+excludes = ["torch", "nemo", "av"]  # av: faster-whisper el fa servir per llegir fitxers, nosaltres li passem l'àudio
 
 
 def analysis(script):

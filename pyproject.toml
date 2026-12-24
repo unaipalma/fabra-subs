@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fabra-subs"
-version = "0.3.2"
+version = "0.4.0"
 description = "Subtítols en català (SRT, VTT, ASS, TXT, JSON) per a vídeo i àudio amb el model FABRA STT, amb puntuació i números en xifres"
 readme = "README.md"
 license = "Apache-2.0"
@@ -36,6 +36,8 @@ nemo = [
   # torch 2.16 ha tret torch.jit.script i NeMo (2.7, 3.0 i 3.1) deixa de carregar
   "torch<2.16",
 ]
+# models Whisper en format CTranslate2 (fabra-subs -m whisper)
+whisper = ["faster-whisper>=1.1"]
 test = ["pytest"]
 
 [project.scripts]
