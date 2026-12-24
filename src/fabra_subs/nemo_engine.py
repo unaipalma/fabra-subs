@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import os
 import tempfile
 from pathlib import Path
@@ -40,7 +42,9 @@ class NemoTranscriber:
             import nemo.collections.asr as nemo_asr
         except ImportError as e:  # pragma: no cover
             raise RuntimeError(
-                "Falta NeMo. Instal·la'l amb `pip install \"fabra-subs[nemo]\"` o fes servir --engine onnx."
+                "aquesta versió (.exe) només porta el motor ONNX: treu --engine nemo, o instal·la fabra-subs amb pip."
+                if getattr(sys, "frozen", False)
+                else "Falta NeMo. Instal·la'l amb `pip install \"fabra-subs[nemo]\"` o fes servir --engine onnx."
             ) from e
 
         _quiet_nemo()

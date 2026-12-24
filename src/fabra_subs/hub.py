@@ -15,6 +15,8 @@ from typing import Callable
 
 os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
+os.environ.setdefault("HF_HUB_VERBOSITY", "error")  # sense «Xet Storage is enabled…» ni «unauthenticated requests…»
 
 Say = Callable[[str], None]
 
@@ -44,6 +46,14 @@ def _size(folder: Path) -> int:
     return total
 
 
+def looks_like_path(name: str) -> bool:
+    """«C:\\models\\x», «./x», «~/x» o «/x» són carpetes; «usuari/model» és un repo de Hugging Face."""
+    return (
+        "\\" in name or name.startswith((".", "~", "/")) or (len(name) > 1 and name[1] == ":")
+        or name.count("/") > 1
+    )
+
+
 def _has_all(folder: Path, patterns: list[str]) -> bool:
     """Hi ha almenys un fitxer per a cada patró obligatori? (Els *.md i LICENSE* són opcionals.)"""
     from fnmatch import fnmatch
@@ -57,8 +67,12 @@ def snapshot(repo: str, allow_patterns: list[str], what: str) -> Path:
     """Com `snapshot_download`, però sense soroll en anglès i amb un avís en català si s'ha de baixar res."""
     from huggingface_hub import snapshot_download
     from huggingface_hub.utils import disable_progress_bars
+    from huggingface_hub.utils import logging as hf_logging
 
     disable_progress_bars()
+    hf_logging.set_verbosity_error()  # en importar-se torna a WARNING: cal fer-ho després
+    if looks_like_path(repo):
+        raise RuntimeError(f"no trobo la carpeta {repo}")
     try:
         local = Path(snapshot_download(repo, allow_patterns=allow_patterns, local_files_only=True))
         if _has_all(local, allow_patterns):
@@ -84,7 +98,13 @@ def snapshot(repo: str, allow_patterns: list[str], what: str) -> Path:
     try:
         path = Path(snapshot_download(repo, allow_patterns=allow_patterns))
     except Exception as e:
-        raise RuntimeError(f"no s'ha pogut baixar {what} de {repo}. Tens connexió a internet? ({e})") from e
+        from huggingface_hub.errors import HFValidationError, RepositoryNotFoundError
+
+        if isinstance(e, (RepositoryNotFoundError, HFValidationError)):
+            raise RuntimeError(f"no trobo «{repo}»: no és cap carpeta ni cap repositori públic de Hugging Face") from e
+        raise RuntimeError(
+            f"no s'ha pogut baixar {what} de {repo}. Tens connexió a internet? ({e.__class__.__name__})"
+        ) from e
     finally:
         done.set()
         t.join(timeout=3)

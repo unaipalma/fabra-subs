@@ -41,7 +41,11 @@ def resolve_onnx_model(model: str, precision: str = "fp32") -> dict[str, Path]:
     path = snapshot(model, [pattern, "tokens.txt", "*.md", "LICENSE*"], "el model de veu")
     files = _files(path, precision)
     if files is None:
-        raise RuntimeError(f"El repositori {model} no té el model ONNX en precisió {precision}.")
+        raise RuntimeError(
+            f"{model} no és un model que fabra-subs sàpiga fer servir. Ara mateix només accepta transductors de NeMo "
+            f"exportats a ONNX (encoder, decoder i joiner{'.int8' if precision == 'int8' else ''}.onnx i tokens.txt), "
+            "com FABRA o AINA. Whisper i Zipformer encara no."
+        )
     return files
 
 
@@ -81,7 +85,7 @@ class OnnxTranscriber:
         self,
         audio: np.ndarray,
         chunks: list[Chunk],
-        batch_size: int = 8,
+        batch_size: int = 1,
         progress: Progress | None = None,
     ) -> tuple[list[Word], bool]:
         words: list[Word] = []

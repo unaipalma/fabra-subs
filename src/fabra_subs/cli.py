@@ -110,7 +110,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     eng.add_argument("--engine", default="onnx", choices=["onnx", "nemo"],
                      help="nemo: el .nemo original amb PyTorch, cal fabra-subs[nemo] (per defecte: onnx)")
     eng.add_argument("--decoding", default="greedy", choices=["greedy", "greedy_batch"], help=argparse.SUPPRESS)
-    eng.add_argument("--batch-size", type=int, default=8, help=argparse.SUPPRESS)
+    eng.add_argument("--batch-size", type=int, default=None, help=argparse.SUPPRESS)
     eng.add_argument("--chunk", type=float, default=20.0, help=argparse.SUPPRESS)
     eng.add_argument("--punct-model", default=None, help=argparse.SUPPRESS)
 

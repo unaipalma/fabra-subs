@@ -30,7 +30,7 @@ class Options:
     numbers: str = "digits"
     speakers: int | None = None  # None: sense diarització; -1: automàtic; N: N parlants
     chunk: float = 20.0
-    batch_size: int = 8
+    batch_size: int | None = None  # None = 1 amb ONNX (menys RAM i igual de ràpid), 8 amb NeMo
     layout: Layout = field(default_factory=Layout)
 
 
@@ -77,7 +77,7 @@ class Pipeline:
         audio = load_audio(src)
         duration = len(audio) / SAMPLE_RATE
         chunks = split_on_silence(audio, max_seconds=self.opts.chunk)
-        words, exact = self.asr.transcribe(audio, chunks, batch_size=self.opts.batch_size, progress=progress)
+        words, exact = self.asr.transcribe(audio, chunks, batch_size=self.opts.batch_size or (8 if self.opts.engine == "nemo" else 1), progress=progress)
         if self.opts.speakers is not None:
             from .diarize import Diarizer, assign_speakers
 
