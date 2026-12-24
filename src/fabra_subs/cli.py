@@ -29,12 +29,40 @@ La primera vegada es baixen els models (uns 700 MB). Després tot funciona sense
 Més informació: https://github.com/unaipalma/fabra-subs"""
 
 
+# argparse escriu els seus missatges en anglès: aquí els posem en català.
+_CA = {
+    "usage: ": "ús: ",
+    "positional arguments": "entrada",
+    "options": "opcions",
+    "optional arguments": "opcions",
+    "show this help message and exit": "mostra aquesta ajuda",
+    "show program's version number and exit": "mostra la versió",
+    "unrecognized arguments: %s": "no entenc aquests arguments: %s",
+    "expected one argument": "hi falta el valor",
+    "expected at most one argument": "com a molt un valor",
+    "expected at least one argument": "com a mínim un valor",
+    "expected %s argument": "calen %s valors",
+    "expected %s arguments": "calen %s valors",
+    "invalid choice: %(value)r (choose from %(choices)s)": "«%(value)s» no és vàlid (tria entre %(choices)s)",
+    "invalid %(type)s value: %(value)r": "«%(value)s» no és un valor vàlid",
+    "argument %(argument_name)s: %(message)s": "%(argument_name)s: %(message)s",
+    "the following arguments are required: %s": "falten aquests arguments: %s",
+    "ambiguous option: %(option)s could match %(matches)s": "%(option)s és ambigu: pot ser %(matches)s",
+    "not allowed with argument %s": "no es pot fer servir amb %s",
+    "ignored explicit argument %r": "s'ignora el valor %r",
+    "%(prog)s: error: %(message)s\n": "%(prog)s: error: %(message)s\nEscriu «fabra-subs -h» per veure'n l'ajuda.\n",
+}
+argparse._ = lambda text: _CA.get(text, text)  # type: ignore[attr-defined]
+argparse.ngettext = lambda one, many, n: _CA.get(one if n == 1 else many, one if n == 1 else many)  # type: ignore[attr-defined]
+
+
 class _Help(argparse.RawDescriptionHelpFormatter):
     def __init__(self, prog):
         super().__init__(prog, max_help_position=30, width=min(100, shutil.get_terminal_size().columns))
 
     def add_usage(self, usage, actions, groups, prefix=None):
         return super().add_usage(usage, actions, groups, "ús: ")
+
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -146,9 +174,17 @@ def _safe_console() -> str:
     """
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(errors="replace")
-        except (AttributeError, ValueError):
+            if stream.isatty():
+                stream.reconfigure(errors="replace")
+            else:  # cap a un fitxer o un altre programa: sempre UTF-8, com els subtítols
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
             pass
+    import logging
+    import warnings
+
+    logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
+    warnings.filterwarnings("ignore", module="huggingface_hub")
     try:
         "✓━─".encode(sys.stderr.encoding or "utf-8")
         return "✓"
@@ -290,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
             failures += 1
             continue
         except Exception as e:  # un fitxer dolent no atura els altres
-            con.error(f"{src.name}: {e.__class__.__name__}: {e}")
+            con.error(f"{src.name}: error inesperat ({e.__class__.__name__}: {e}). Si es repeteix, obre una incidència a GitHub.")
             failures += 1
             continue
         written = []

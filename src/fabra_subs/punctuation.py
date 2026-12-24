@@ -34,13 +34,12 @@ def _resolve(model: str, onnx_name: str) -> tuple[Path, Path]:
     """Carpeta local, `repo` o `repo:subcarpeta` de Hugging Face → (carpeta, fitxer .onnx)."""
     local = Path(model).expanduser()
     if not local.is_dir():
-        from huggingface_hub import snapshot_download
+        from .hub import snapshot
 
         repo, _, sub = model.partition(":")
         prefix = f"{sub}/" if sub else ""
-        root = Path(snapshot_download(
-            repo, allow_patterns=[f"{prefix}{onnx_name}", f"{prefix}tokenizer.json", f"{prefix}config.json"]
-        ))
+        root = snapshot(repo, [f"{prefix}{onnx_name}", f"{prefix}tokenizer.json", f"{prefix}config.json"],
+                        "el model de puntuació" if "punct" in onnx_name else "el model de majúscules")
         local = root / sub if sub else root
     onnx = local / onnx_name
     if not onnx.is_file():

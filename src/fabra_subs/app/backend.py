@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import __version__
+from ..audio import AudioError
 from ..subtitles import FORMATS
 
 MEDIA_EXT = {".mp4", ".mkv", ".mov", ".avi", ".webm", ".mp3", ".wav", ".m4a", ".ogg", ".opus", ".flac", ".aac",
@@ -287,5 +288,7 @@ class Backend:
             except Exception as e:
                 traceback.print_exc()
                 with self.lock:
-                    it.status, it.error = "error", str(e) or e.__class__.__name__
+                    it.status, it.error = "error", (
+                        str(e) if isinstance(e, AudioError) else f"Error inesperat: {e.__class__.__name__}: {e}"
+                    )
         self.message = ""

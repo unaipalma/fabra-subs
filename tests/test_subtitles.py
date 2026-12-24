@@ -164,11 +164,30 @@ def test_cli_survives_cp1252_console(monkeypatch, capsys):
 
     from fabra_subs import cli
 
-    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", newline="\n")
-    err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", newline="\n")
+    class Console(io.TextIOWrapper):  # una consola de Windows de veritat (no un fitxer)
+        def isatty(self):
+            return True
+
+    out = Console(io.BytesIO(), encoding="cp1252", newline="\n")
+    err = Console(io.BytesIO(), encoding="cp1252", newline="\n")
     monkeypatch.setattr(sys, "stdout", out)
     monkeypatch.setattr(sys, "stderr", err)
     assert cli._safe_console() == "OK"
     print("✓ dàlmata·", file=sys.stderr)  # no peta: el caràcter que no hi cap passa a «?»
     err.flush()
     assert err.buffer.getvalue() == "? dàlmata·\n".encode("cp1252")
+
+
+def test_cli_writes_utf8_when_redirected(monkeypatch):
+    import io
+    import sys
+
+    from fabra_subs import cli
+
+    err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", newline="\n")
+    monkeypatch.setattr(sys, "stderr", err)
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO(), encoding="cp1252", newline="\n"))
+    cli._safe_console()
+    print("→ àudio", file=sys.stderr)
+    sys.stderr.flush()
+    assert err.buffer.getvalue() == "→ àudio\n".encode("utf-8")

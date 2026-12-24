@@ -35,10 +35,10 @@ def resolve_onnx_model(model: str, precision: str = "fp32") -> dict[str, Path]:
                 f"A {local} hi falten fitxers: calen {', '.join(PARTS)} ({precision}) i tokens.txt."
             )
         return files
-    from huggingface_hub import snapshot_download
+    from .hub import snapshot
 
     pattern = "*.int8.onnx" if precision == "int8" else "*[!8].onnx"
-    path = Path(snapshot_download(model, allow_patterns=[pattern, "tokens.txt", "*.md", "LICENSE*"]))
+    path = snapshot(model, [pattern, "tokens.txt", "*.md", "LICENSE*"], "el model de veu")
     files = _files(path, precision)
     if files is None:
         raise RuntimeError(f"El repositori {model} no té el model ONNX en precisió {precision}.")

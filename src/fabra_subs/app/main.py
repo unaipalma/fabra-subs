@@ -67,6 +67,7 @@ def _window(backend: Backend, url: str) -> bool:
 
 def main(argv: list[str] | None = None) -> None:
     _quiet_streams()
+    logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
     if os.environ.get("FABRA_SUBS_SELFTEST"):  # per a la CI: comprova l'executable sense obrir res
         from ..selftest import run
 

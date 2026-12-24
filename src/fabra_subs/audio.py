@@ -42,8 +42,16 @@ def load_audio(path: str | Path, sample_rate: int = SAMPLE_RATE) -> np.ndarray:
     ]
     proc = subprocess.run(cmd, capture_output=True)
     if proc.returncode != 0:
-        msg = proc.stderr.decode(errors="replace").strip()
-        raise AudioError(f"ffmpeg no ha pogut llegir {path}: {msg}")
+        msg = proc.stderr.decode(errors="replace")
+        if "No such file" in msg:
+            why = "no existeix"
+        elif "Invalid data" in msg or "moov atom" in msg:
+            why = "no és un vídeo o àudio vàlid (o està malmès)"
+        elif "Permission denied" in msg:
+            why = "no tinc permís per llegir-lo"
+        else:
+            why = "ffmpeg no l'ha pogut descodificar"
+        raise AudioError(f"no el puc llegir: {why}.")
     audio = np.frombuffer(proc.stdout, dtype=np.float32)
     if audio.size == 0:
         raise AudioError(f"{path} no té cap pista d'àudio.")

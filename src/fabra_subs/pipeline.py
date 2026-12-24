@@ -54,7 +54,10 @@ class Pipeline:
 
         self.opts = opts
         self.say = say
-        say("Carregant el model de veu (la primera vegada es baixa, uns 700 MB)…")
+        from . import hub
+
+        hub.say = say
+        say("Carregant el model de veu…")
         self.asr = load_transcriber(opts.engine, opts.model, device=opts.device, decoding=opts.decoding,
                                     precision=opts.precision, threads=opts.threads)
         self.model_label = "FABRA STT v1" if opts.model is None else self.asr.name
