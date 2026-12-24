@@ -1,5 +1,18 @@
 # fabra-subs
 
+[![tests](https://github.com/unaipalma/fabra-subs/actions/workflows/tests.yml/badge.svg)](https://github.com/unaipalma/fabra-subs/actions/workflows/tests.yml)
+[![executables](https://github.com/unaipalma/fabra-subs/actions/workflows/build-exe.yml/badge.svg)](https://github.com/unaipalma/fabra-subs/actions/workflows/build-exe.yml)
+[![llicència](https://img.shields.io/badge/llic%C3%A8ncia-Apache--2.0-blue)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Windows · macOS · Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-CPU-555)](#instal%C2%B7laci%C3%B3)
+[![model a Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-FABRA%20STT%20v1-FFD21E)](https://huggingface.co/palmaunai/fabra-stt-ca-v1-onnx)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Unai%20Palma-0A66C2?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIwLjQ1IDIwLjQ1aC0zLjU2di01LjU3YzAtMS4zMy0uMDItMy4wNC0xLjg1LTMuMDQtMS44NSAwLTIuMTQgMS40NS0yLjE0IDIuOTR2NS42N0g5LjM1VjloMy40MXYxLjU2aC4wNWMuNDgtLjkgMS42NC0xLjg1IDMuMzctMS44NSAzLjYgMCA0LjI3IDIuMzcgNC4yNyA1LjQ2djYuMjh6TTUuMzQgNy40M2EyLjA2IDIuMDYgMCAxIDEgMC00LjEzIDIuMDYgMi4wNiAwIDAgMSAwIDQuMTN6TTcuMTIgMjAuNDVIMy41NlY5aDMuNTZ2MTEuNDV6TTIyLjIyIDBIMS43N0MuNzkgMCAwIC43NyAwIDEuNzN2MjAuNTRDMCAyMy4yMy43OSAyNCAxLjc3IDI0aDIwLjQ1Yy45OCAwIDEuNzgtLjc3IDEuNzgtMS43M1YxLjczQzI0IC43NyAyMy4yIDAgMjIuMjIgMHoiLz48L3N2Zz4K)](https://www.linkedin.com/in/unaipalma)
+<!-- Quan el repo sigui públic i hi hagi la primera release, descomenta aquestes (i la de PyPI quan s'hi publiqui):
+[![release](https://img.shields.io/github/v/release/unaipalma/fabra-subs?label=versi%C3%B3)](https://github.com/unaipalma/fabra-subs/releases/latest)
+[![baixades](https://img.shields.io/github/downloads/unaipalma/fabra-subs/total?label=baixades)](https://github.com/unaipalma/fabra-subs/releases)
+[![PyPI](https://img.shields.io/pypi/v/fabra-subs)](https://pypi.org/project/fabra-subs/)
+-->
+
 **Subtítols en català, ben fets, per a qualsevol vídeo o àudio. Al teu ordinador, sense internet un cop instal·lat.**
 
 Escrius `fabra-subs video.mp4` i en surt un `.srt` amb puntuació, majúscules, números en xifres i talls de línia com
