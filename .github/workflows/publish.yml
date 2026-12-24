@@ -7,6 +7,7 @@ name: publish
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:   # per publicar a PyPI una etiqueta que ja existeix (tria-la a «Use workflow from»)
 
 jobs:
   pypi:
@@ -24,6 +25,7 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   docker:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
