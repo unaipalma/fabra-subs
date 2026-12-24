@@ -24,7 +24,7 @@ UninstallDisplayIcon={app}\FABRA-Subtitols.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-LicenseFile=..\LICENSE
+LicenseFile=llicencia-ca.txt
 
 [Languages]
 Name: "ca"; MessagesFile: "compiler:Languages\Catalan.isl"

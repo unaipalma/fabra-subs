@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -138,3 +139,17 @@ def _capitalize(text: str, after_elision: bool = False) -> str:
         if ch.isalpha():
             return text[:i] + ch.upper() + text[i + 1 :]
     return text
+
+
+def strip_punctuation(words: list[Word]) -> list[Word]:
+    """Per a `--no-punctuation` amb un model que ja puntua: fora signes i majúscules, com ho dona FABRA.
+
+    Es queden els apòstrofs, els guionets i la ela geminada, que són part de la paraula, i els números.
+    """
+    out = []
+    for w in words:
+        text = re.sub(r"(?<!\d)[.,]|[.,](?!\d)", "", w.text)  # «8,5» es queda; «hola,» no
+        text = "".join(c for c in text if c.isalnum() or c in "'’-·.,").strip("-").lower()
+        if text:
+            out.append(Word(text, w.start, w.end, w.speaker))
+    return out

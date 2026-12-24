@@ -22,8 +22,10 @@ Progress = Callable[[int, int], None]
 
 class Transcriber(Protocol):
     name: str
+    label: str  # el nom que es mostra: «FABRA STT v1», «AINA ca-es» o el repo
     device: str
     decoding: str
+    punctuated: bool | None  # el model ja dona signes i majúscules (None: es mira el text que surt)
 
     def transcribe(
         self, audio: np.ndarray, chunks: list[Chunk], batch_size: int = 8, progress: Progress | None = None
@@ -38,15 +40,44 @@ def load_transcriber(
     precision: str = "fp32",
     threads: int | None = None,
 ) -> Transcriber:
-    if engine == "onnx":
-        from .onnx_engine import OnnxTranscriber
-
-        return OnnxTranscriber(model or ONNX_MODEL, device=device, precision=precision, threads=threads)
+    """`model` pot ser un nom curt del catàleg («aina», «whisper»…), un repo de Hugging Face o una carpeta."""
     if engine == "nemo":
         from .nemo_engine import NemoTranscriber
 
         return NemoTranscriber(model or NEMO_MODEL, device=device, decoding=decoding)
-    raise ValueError(f"motor desconegut: {engine}")
+    if engine != "onnx":
+        raise ValueError(f"motor desconegut: {engine}")
+
+    from pathlib import Path
+
+    from . import models
+
+    info = models.find(model)
+    if model is None and ONNX_MODEL != models.DEFAULT.repo:
+        info = None  # FABRA_SUBS_MODEL apunta a un altre lloc (p. ex. una carpeta sense internet)
+    target = info.repo if info else (model or ONNX_MODEL)
+    if info:
+        kind = info.kind
+    elif Path(target).expanduser().is_dir():
+        kind = models.kind_of_folder(Path(target).expanduser())
+    else:
+        from .hub import looks_like_path
+
+        if looks_like_path(target):
+            raise RuntimeError(f"no trobo la carpeta {target}")
+        kind = models.kind_of_repo(target)
+    if kind == models.WHISPER:
+        from .whisper_engine import WhisperTranscriber
+
+        t = WhisperTranscriber(target, device=device, threads=threads)
+    else:
+        from .onnx_engine import OnnxTranscriber
+
+        t = OnnxTranscriber(target, device=device, precision=precision, threads=threads)
+    if info:
+        t.punctuated = info.punctuated
+    t.label = info.name if info else t.name
+    return t
 
 
 def batched(items: list, n: int) -> Iterable[list]:

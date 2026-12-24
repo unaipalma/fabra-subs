@@ -101,6 +101,8 @@ ffmpeg -i reel.mp4 -vf ass=reel.ass -c:a copy reel_subtitulat.mp4
 | `--device cuda` | `auto` | GPU NVIDIA (cal la versió GPU de sherpa-onnx) |
 | `--threads` | tots | fils de CPU |
 | `--max-chars / --max-lines / --max-duration` | `42 / 2 / 6` | format dels subtítols |
+| `-m, --model` | `fabra` | `aina`, `whisper`, una carpeta o un repo de Hugging Face (vegeu [Models](#models)) |
+| `--models` | | la llista de models, amb la llicència i la mida |
 | `--engine nemo` | `onnx` | el model `.nemo` original (cal `pip install "fabra-subs[nemo]"`) |
 | `--overwrite`, `-q`, `--stdout` | | sobreescriure, silenci, per pantalla |
 
@@ -116,21 +118,54 @@ fabra-subs entrevista.mp4 --stdout -f txt -q      # només el text
 fabra-subs entrevista.mp4 --stdout -f json -q     # amb els temps de cada paraula
 ```
 
-## Altres models
+## Models
 
-Per defecte fa servir FABRA, però hi pots posar un altre model, des de la consola amb `--model` o des de la finestra amb
-«Model → Un altre model…». Pot ser una carpeta del teu ordinador o un repositori de Hugging Face:
+Per defecte fa servir FABRA, però en pots triar un altre, des de la consola amb `-m` o des de la finestra a «Model».
+Tots funcionen amb CPU i sense internet un cop baixats:
+
+| `-m` | Model | Llengües | Llicència | Baixada | Amb CPU |
+|---|---|---|---|---|---|
+| `fabra` | [FABRA STT v1](https://huggingface.co/palmaunai/fabra-stt-ca-conformer-transducer-large-v1) (per defecte) | català | CC BY 4.0 | 720 MB | ràpid |
+| `aina` | [AINA ca-es](https://huggingface.co/projecte-aina/stt_ca-es_conformer_transducer_large), del Projecte AINA i el BSC | català i castellà | CC BY 4.0 | 500 MB | ràpid |
+| `whisper` | [Whisper 3Cat balear](https://huggingface.co/BSC-LT/whisper-3cat-balearic), del BSC | català, sobretot balear | Apache-2.0 | 3 GB | unes 10 vegades més lent |
 
 ```bash
-fabra-subs video.mp4 --model C:\models\el-meu-model     # una carpeta
-fabra-subs video.mp4 --model usuari/el-seu-model        # un repositori de Hugging Face
+fabra-subs entrevista.mp4 -m aina      # si es parla català i castellà
+fabra-subs --models                    # la llista, amb la llicència de cada model
 ```
 
-De moment ha de ser un transductor de NeMo exportat a ONNX, amb `encoder.onnx`, `decoder.onnx`, `joiner.onnx` i
-`tokens.txt` (o les versions `.int8.onnx` amb `--precision int8`), com el que publica
-[sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/) per als models de NeMo. Amb el model d'AINA
-(`projecte-aina/stt_ca-es_conformer_transducer_large`, exportat així) funciona. Whisper i Zipformer encara no hi van, i
-si li passes un model que no sap fer servir t'ho diu.
+- **AINA** és el model del qual parteix FABRA. Va bé quan es barregen català i castellà.
+- **Whisper 3Cat balear** és un Whisper gran (1.550 milions de paràmetres) que el BSC ha afinat amb programes de 3Cat,
+  sobretot per a l'accent balear. És el Whisper català que millor queda a l'Arena dels que van bé amb CPU. Amb CPU va
+  més o menys a temps real, o sigui que una hora de vídeo triga una hora, i necessita uns 3 GB de RAM. Només entén
+  català: si es barreja amb castellà, val més FABRA o AINA. Com tots els Whisper, on no hi ha veu de vegades s'inventa
+  frases: fabra-subs descarta les que el model dona amb poca confiança, però alguna se'n pot escapar. Als
+  executables ja hi va; amb pip, instal·la `pip install "fabra-subs[whisper]"`.
+
+Per comparar-los amb dades, mira el [Catalan ASR Arena](https://huggingface.co/spaces/BSC-LT/CATALAN-ASR-ARENA) del BSC.
+Els models que no són FABRA són dels seus autors i conserven la seva llicència. AINA l'he convertit a ONNX, sense
+tocar-ne els pesos, a [palmaunai/aina-stt-ca-es-conformer-onnx](https://huggingface.co/palmaunai/aina-stt-ca-es-conformer-onnx).
+Whisper es baixa tal com el publica el BSC.
+
+### Un model que no és a la llista
+
+`-m` també accepta una carpeta del teu ordinador o un repositori de Hugging Face, i a la finestra hi ha
+«Model → Un altre model…»:
+
+```bash
+fabra-subs video.mp4 -m C:\models\el-meu-model    # una carpeta
+fabra-subs video.mp4 -m usuari/el-seu-model         # un repositori de Hugging Face
+```
+
+Pot ser de dos tipus:
+
+- **Un transductor de NeMo exportat a ONNX** per a [sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/), amb
+  `encoder.onnx`, `decoder.onnx`, `joiner.onnx` i `tokens.txt` (o les versions `.int8.onnx` amb `--precision int8`).
+- **Un Whisper en format CTranslate2**, el de [faster-whisper](https://github.com/SYSTRAN/faster-whisper), amb
+  `model.bin`, `config.json` i `tokenizer.json`. Amb pip cal instal·lar-lo amb `pip install "fabra-subs[whisper]"`.
+
+Si el model ja posa signes i majúscules, fabra-subs no hi passa els seus. Si li passes un model que no sap fer servir,
+t'ho diu.
 
 ## Què fa per dins
 

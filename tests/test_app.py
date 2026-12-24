@@ -62,7 +62,8 @@ def test_add_and_remove_files(app, tmp_path):
     assert call(base, "/api/add_paths", token, {"paths": [str(tmp_path)]})["added"] == 0  # carpeta: només vídeo/àudio
     st = call(base, "/api/state", token)
     assert [i["name"] for i in st["items"]] == ["entrevista.mp4"]
-    assert st["models"][0]["id"] == "fabra-v1"
+    assert st["models"][0]["id"] == "fabra"
+    assert [m["id"] for m in st["models"]][1] == "aina"
     call(base, "/api/remove", token, {"id": st["items"][0]["id"]})
     assert call(base, "/api/state", token)["items"] == []
 
@@ -120,3 +121,25 @@ def test_launcher_finestra_opens_the_window(monkeypatch):
     monkeypatch.setattr(app_main, "main", lambda args: seen.setdefault("gui", args))
     launcher.main(["--finestra", "--browser"])
     assert seen["gui"] == ["--browser"]
+
+
+def test_window_never_overwrites_and_says_slow_speeds(tmp_path):
+    from fabra_subs.app.backend import free_name, speed_note
+
+    (tmp_path / "v.srt").write_text("a")
+    (tmp_path / "v (2).srt").write_text("b")
+    assert free_name(tmp_path, "v", "srt").name == "v (3).srt"
+    assert free_name(tmp_path, "v", "vtt").name == "v.vtt"
+    assert speed_note(12.3) == "12× més ràpid que el temps real"
+    assert speed_note(1.0) == "més o menys al temps real"
+    assert speed_note(0.4) == "2,5× més lent que el temps real"
+
+
+def test_adding_a_done_file_again_redoes_it(tmp_path):
+    f = tmp_path / "a.mp3"
+    f.write_bytes(b"x")
+    b = Backend(mode="window")
+    assert b.add_paths([str(f)]) == 1
+    b.items[0].status = "done"
+    assert b.add_paths([str(f)]) == 1 and len(b.items) == 1 and b.items[0].status == "waiting"
+    assert b.add_paths([str(f)]) == 0  # si ja espera, no es duplica

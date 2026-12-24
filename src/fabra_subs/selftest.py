@@ -37,4 +37,13 @@ def run() -> list[str]:
     if "25 anys." not in to_srt(build_cues(words)):
         raise RuntimeError("els subtítols no surten bé")
     done.append("subtítols i xifres")
+    import importlib.util
+
+    if importlib.util.find_spec("faster_whisper") is not None:  # als executables hi ha de ser
+        from .whisper_engine import _import_faster_whisper
+
+        fw = _import_faster_whisper()
+        import ctranslate2
+
+        done.append(f"whisper: faster-whisper {fw.__version__}, ctranslate2 {ctranslate2.__version__}")
     return done

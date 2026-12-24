@@ -24,8 +24,9 @@ exemples:
   fabra-subs classes/ -o subtitols/         tots els vídeos i àudios d'una carpeta
   fabra-subs reunio.m4a -f txt --speakers auto
   fabra-subs nota.ogg -f txt --stdout       el text per pantalla
+  fabra-subs entrevista.mp4 -m aina         amb un altre model (fabra-subs --models)
 
-La primera vegada es baixen els models (uns 700 MB). Després tot funciona sense internet.
+La primera vegada es baixen els models (uns 700 MB amb FABRA). Després tot funciona sense internet.
 Més informació: https://github.com/unaipalma/fabra-subs"""
 
 
@@ -101,9 +102,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     eng = p.add_argument_group("model i rendiment")
     eng.add_argument("-m", "--model", default=None,
-                     help="un altre model: carpeta local o repo de Hugging Face (per defecte: FABRA STT v1)")
+                     help="fabra (per defecte), aina o whisper; o una carpeta o un repo de Hugging Face")
+    eng.add_argument("--models", action="store_true", help="llista els models provats, amb la llicència i la mida")
     eng.add_argument("--precision", default="fp32", choices=["fp32", "int8"],
-                     help="int8: 140 MB en lloc de 480 MB, una mica pitjor (per defecte: fp32)")
+                     help="int8: 140 MB en lloc de 480 MB, una mica pitjor (per defecte: fp32; Whisper sempre és int8)")
     eng.add_argument("--threads", type=int, default=None, metavar="N", help="fils de CPU (per defecte: tots)")
     eng.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"],
                      help="cuda necessita la versió GPU de sherpa-onnx (per defecte: auto)")
@@ -120,7 +122,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     misc.add_argument("-h", "--help", action="help", help="mostra aquesta ajuda")
 
     args = p.parse_args(argv)
-    if args.selftest:
+    if args.selftest or args.models:
         return args
     if not args.inputs:
         p.print_help(sys.stderr)
@@ -264,6 +266,11 @@ def main(argv: list[str] | None = None) -> int:
         for line in run():
             print(f"{ok} {line}")
         return 0
+    if args.models:
+        from .models import table
+
+        print(table())
+        return 0
     from .audio import AudioError
 
     con = Console(args.quiet, ok)
@@ -302,6 +309,7 @@ def main(argv: list[str] | None = None) -> int:
         con.error(f"no he pogut carregar el model: {e}")
         return 1
     extras = [x for x, on in (("puntuació", pipe.punctuator is not None),
+                              ("puntuació del model", pipe.own_punctuation is True and opts.punctuation),
                               ("números en xifres", args.numbers == "digits"),
                               ("qui parla", args.speakers is not None)) if on]
     con.say(f"{con.bold('fabra-subs')} {__version__} · {pipe.model_label} · {pipe.asr.device.upper()}"

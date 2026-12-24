@@ -52,6 +52,7 @@ function buildOptions() {
   for (const m of state.models) {
     const o = el("option", null, m.name);
     o.value = m.id;
+    o.title = m.note;
     sel.append(o);
   }
   const other = el("option", null, "Un altre model…");
@@ -61,7 +62,11 @@ function buildOptions() {
   sel.value = prefs.model;
   const custom = $("customModel");
   custom.value = prefs.custom || "";
-  const showCustom = () => { $("customRow").hidden = sel.value !== "custom"; };
+  const showCustom = () => {
+    $("customRow").hidden = sel.value !== "custom";
+    const m = state.models.find((x) => x.id === sel.value);
+    $("modelNote").textContent = m ? m.note : "Transductor de NeMo en ONNX o Whisper de faster-whisper";
+  };
   showCustom();
   sel.onchange = () => { prefs.model = sel.value; savePrefs(); showCustom(); if (sel.value === "custom") custom.focus(); };
   custom.oninput = () => { prefs.custom = custom.value.trim(); savePrefs(); };

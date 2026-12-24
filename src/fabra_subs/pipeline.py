@@ -60,11 +60,13 @@ class Pipeline:
         say("Carregant el model de veu…")
         self.asr = load_transcriber(opts.engine, opts.model, device=opts.device, decoding=opts.decoding,
                                     precision=opts.precision, threads=opts.threads)
-        self.model_label = "FABRA STT v1" if opts.model is None else self.asr.name
+        self.model_label = "FABRA STT v1" if opts.engine == "nemo" and opts.model is None else self.asr.label
         self.diarizer = None
         self.diarizer_n: int | None = None
         self.punctuator = None
-        if opts.punctuation:
+        # Els models que ja escriuen signes i majúscules no necessiten els nostres
+        self.own_punctuation = getattr(self.asr, "punctuated", False)  # None: es mira a cada fitxer
+        if opts.punctuation and self.own_punctuation is not True:
             try:
                 from .punctuation import PUNCT_MODEL, Punctuator
 
@@ -86,7 +88,14 @@ class Pipeline:
                 self.diarizer = Diarizer(self.opts.speakers, threads=self.opts.threads)
                 self.diarizer_n = self.opts.speakers
             words = assign_speakers(words, self.diarizer.segments(audio))
-        if self.punctuator is not None:
+        own = self.own_punctuation
+        if own is None:
+            own = has_punctuation(words)
+        if own and not self.opts.punctuation:
+            from .punctuation import strip_punctuation
+
+            words = strip_punctuation(words)
+        if self.punctuator is not None and not own:
             # cada torn de paraula es puntua per separat: un canvi de parlant tanca la frase
             words = [w for turn in speaker_turns(words) for w in self.punctuator.apply(turn)]
         if self.opts.numbers == "digits":
@@ -98,6 +107,11 @@ class Pipeline:
 
     def render(self, result: Result, fmt: str) -> str:
         return FORMATS[fmt](result.cues, self.opts.layout, self.asr.name)
+
+
+def has_punctuation(words) -> bool:
+    """El text ja porta signes? (Per als models Whisper, que segons com s'han afinat en posen o no.)"""
+    return any(w.text[-1:] in ".,?!" for w in words if w.text)
 
 
 def speaker_turns(words):

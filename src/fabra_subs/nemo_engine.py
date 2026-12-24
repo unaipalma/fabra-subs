@@ -53,6 +53,8 @@ class NemoTranscriber:
             device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = device
         self.name = model
+        self.label = model
+        self.punctuated = False
         path = resolve_model_path(model)
         self.model = nemo_asr.models.ASRModel.restore_from(path, map_location=device)
         self.model.eval()
