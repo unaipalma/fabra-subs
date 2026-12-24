@@ -44,8 +44,8 @@ button, select, input { font: inherit; color: inherit; }
 .list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin-top: 2px; min-height: 17px; }
-.sub .err { color: var(--err); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { display: flex; align-items: flex-start; gap: 8px; color: var(--muted); font-size: 12px; margin-top: 2px; min-height: 17px; }
+.sub .err { color: var(--err); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .bar { height: 4px; flex: 1; max-width: 260px; border-radius: 2px; background: var(--track); overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
 .bar.busy > i { width: 28% !important; animation: busy 1.2s ease-in-out infinite; }
@@ -92,7 +92,7 @@ select.model { width: max-content; max-width: 100%; height: 28px; }
 
 .bottom { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 .status { margin: 0 auto 0 2px; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.status.err { color: var(--err); }
+.status.err { color: var(--err); white-space: normal; }
 
 .custom {
   flex: 1;
