@@ -60,6 +60,18 @@ def _split(text: str) -> tuple[str, str, str]:
     return core, text[len(core):], core.lower()
 
 
+def _read_pair(cores: list[str], j: int) -> int | None:
+    """«quaranta nou» → 49 i «nou cents» → 900: el reconeixedor de vegades es deixa el guionet."""
+    if j + 1 >= len(cores):
+        return None
+    a, b = cores[j], cores[j + 1]
+    if a in UNITS and 2 <= UNITS[a] <= 9 and b in ("cents", "centes"):
+        return UNITS[a] * 100
+    if a in TENS and a != "vint" and b in UNITS and 1 <= UNITS[b] <= 9:
+        return TENS[a] + UNITS[b]
+    return None
+
+
 def _format(v: int) -> str:
     """Punt de milers, excepte en números que semblen anys (1000–2100: «l'any 2026»)."""
     if v < 1000 or 1000 <= v <= 2100:
@@ -78,22 +90,22 @@ def _read_number(cores: list[str], i: int) -> tuple[int, int] | None:
             if last is None and c != "mil":
                 break
             scale = SCALES[c]
-            if scale > 1000 and current == 0 and last == "scale":
-                break
-            current = max(current, 1) * scale
-            total += current
+            if scale > 1000 and (total or current == 0):
+                break  # «tres mil nou-cents milions» → «3.900 milions»
+            total += max(current, 1) * scale
             current = 0
             last = "scale"
             j += 1
             continue
-        v = parse_token(c)
+        pair = _read_pair(cores, j)
+        v = parse_token(c) if pair is None else pair
         if v is None:
             break
         if last == "small" or (last == "hundreds" and v >= 100):
             break  # «vint dos» o «cent dos-cents»: són números diferents
         current += v
         last = _kind(v)
-        j += 1
+        j += 1 if pair is None else 2
     n = j - i
     if n == 0:
         return None
@@ -124,7 +136,8 @@ def numbers_to_digits(words: list[Word], min_value: int = 11) -> list[Word]:
         mark = split[end - 1][1]
         force = False
         # decimals: «tres coma cinc»
-        if not mark and end + 1 < len(words) and cores[end] == "coma" and not split[end][1]:
+        # (el model de puntuació de vegades hi posa una coma: «quatre, coma u»)
+        if mark in ("", ",") and end + 1 < len(words) and cores[end] == "coma" and not split[end][1]:
             dec = _read_number(cores, end + 1)
             if dec is not None and dec[1] == 1:
                 text = f"{text},{dec[0]}"
