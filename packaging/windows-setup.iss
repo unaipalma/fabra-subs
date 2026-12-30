@@ -1,5 +1,5 @@
 ﻿; Instal·lador de fabra-subs per a Windows (Inno Setup 6).
-;   iscc /DVersio=0.3.2 packaging\windows-setup.iss
+;   iscc /DVersio=0.4.1 packaging\windows-setup.iss
 ; No demana administrador: s'instal·la a la carpeta de l'usuari i afegeix «fabra-subs» al PATH de l'usuari.
 
 #ifndef Versio

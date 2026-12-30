@@ -2,6 +2,7 @@ name: tests
 
 on:
   push:
+    branches: ["**"]   # les etiquetes no: el commit ja s'ha provat en pujar-lo
   pull_request:
 
 jobs:
@@ -11,6 +12,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.10", "3.13"]
+        exclude:
+          # Els Mac de GitHub són pocs i els executables també els necessiten; la 3.10 ja es prova a Linux i Windows
+          - os: macos-latest
+            python-version: "3.10"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
