@@ -63,7 +63,12 @@ def test_add_and_remove_files(app, tmp_path):
     st = call(base, "/api/state", token)
     assert [i["name"] for i in st["items"]] == ["entrevista.mp4"]
     assert st["models"][0]["id"] == "fabra"
-    assert [m["id"] for m in st["models"]][1] == "whisper"
+    import importlib.util
+
+    if importlib.util.find_spec("faster_whisper"):  # sense fabra-subs[whisper], Whisper no surt a la finestra
+        assert [m["id"] for m in st["models"]][1] == "whisper"
+    else:
+        assert len(st["models"]) == 1
     call(base, "/api/remove", token, {"id": st["items"][0]["id"]})
     assert call(base, "/api/state", token)["items"] == []
 
