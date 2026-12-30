@@ -65,11 +65,22 @@ class Item:
     folder: str | None = None
     error: str | None = None
     note: str | None = None
+    started: float | None = None   # quan ha començat (per calcular el temps que queda)
+
+    def eta(self, now: float | None = None) -> float | None:
+        """Els segons que falten per acabar aquest fitxer, quan ja n'hi ha prou per calcular-ho."""
+        if self.status != "working" or self.started is None or self.progress < 0.05:
+            return None
+        spent = (now or time.monotonic()) - self.started
+        if spent < 2:
+            return None
+        return spent * (1 - self.progress) / self.progress
 
     def public(self) -> dict:
         return {"id": self.id, "name": self.name, "status": self.status, "progress": round(self.progress, 3),
                 "duration": self.duration, "outputs": [Path(p).name for p in self.outputs],
-                "folder": self.folder, "error": self.error, "note": self.note}
+                "folder": self.folder, "error": self.error, "note": self.note,
+                "eta": None if (e := self.eta()) is None else round(e)}
 
 
 def default_out_dir() -> Path:
@@ -96,6 +107,10 @@ def open_in_file_manager(folder: Path) -> None:
         subprocess.Popen(["xdg-open", str(folder)])
 
 
+class Stopped(Exception):
+    """L'usuari ha premut «Atura»."""
+
+
 class Backend:
     def __init__(self, mode: str = "browser"):
         self.mode = mode                      # "window" (pywebview) o "browser"
@@ -111,6 +126,7 @@ class Backend:
         self.upload_dir = Path(tempfile.mkdtemp(prefix="fabra-subs-"))
         self.window = None                    # pywebview, per als diàlegs natius
         self.last_seen = time.monotonic()     # l'última vegada que la pàgina ha preguntat l'estat
+        self.stopping = threading.Event()     # «Atura»: para quan acabi el tros d'àudio que està fent
 
     # --- estat ------------------------------------------------------------
     def state(self) -> dict:
@@ -120,6 +136,7 @@ class Backend:
                 "version": __version__,
                 "mode": self.mode,
                 "running": self.running,
+                "stopping": self.stopping.is_set() and self.running,
                 "message": self.message,
                 "out_dir": _pretty(self.out_dir) if self.out_dir else None,
                 "out_default": None if self.mode == "window" else _pretty(default_out_dir()),
@@ -242,9 +259,17 @@ class Backend:
             return "Afegeix primer algun vídeo o àudio."
         if opts.get("model") == "custom" and not str(opts.get("custom_model") or "").strip():
             return "Escriu el repositori de Hugging Face o tria la carpeta del model."
+        self.stopping.clear()
+        self.message = ""
         self.worker = threading.Thread(target=self._work, args=(todo, formats, opts), daemon=True)
         self.worker.start()
         return None
+
+    def stop(self) -> None:
+        """Para la feina: el fitxer que s'estava fent i els que esperaven tornen a la cua."""
+        if self.running:
+            self.stopping.set()
+            self.message = "Aturant…"
 
     def pick_model_folder(self) -> str | None:
         if self.window is None:
@@ -297,13 +322,17 @@ class Backend:
             traceback.print_exc()
             return
         for it in todo:
+            if self.stopping.is_set():
+                break
             with self.lock:
                 if it not in self.items:   # l'han tret mentre esperava
                     continue
-                it.status = "working"
+                it.status, it.started = "working", time.monotonic()
             self.message = f"Transcrivint {it.name}…"
             try:
                 def progress(done, total, it=it):
+                    if self.stopping.is_set():
+                        raise Stopped
                     it.progress = done / max(total, 1)
 
                 res = pipe.run(it.path, progress=progress)
@@ -321,13 +350,18 @@ class Backend:
                     it.outputs, it.folder, it.duration = outs, str(folder), res.duration
                     it.status, it.progress = "done", 1.0
                     it.note = speed_note(res.speed)
+            except Stopped:
+                with self.lock:
+                    it.status, it.progress, it.started = "waiting", 0.0, None
+                break
             except Exception as e:
                 traceback.print_exc()
                 with self.lock:
                     it.status, it.error = "error", (
                         str(e) if isinstance(e, AudioError) else f"Error inesperat: {e.__class__.__name__}: {e}"
                     )
-        self.message = ""
+        self.message = "Aturat. Els que falten són a la cua." if self.stopping.is_set() else ""
+        self.stopping.clear()
         self._release_later()
 
     def _release_later(self, after: float = 120.0) -> None:

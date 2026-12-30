@@ -148,3 +148,49 @@ def test_adding_a_done_file_again_redoes_it(tmp_path):
     b.items[0].status = "done"
     assert b.add_paths([str(f)]) == 1 and len(b.items) == 1 and b.items[0].status == "waiting"
     assert b.add_paths([str(f)]) == 0  # si ja espera, no es duplica
+
+
+def test_stop_puts_the_rest_back_in_the_queue(tmp_path, monkeypatch):
+    import threading
+
+    files = []
+    for n in ("a.mp3", "b.mp3"):
+        f = tmp_path / n
+        f.write_bytes(b"x")
+        files.append(f)
+    b = Backend(mode="window")
+    b.add_paths(files)
+    gate = threading.Event()
+
+    class SlowPipe:
+        opts = type("O", (), {})()
+
+        def run(self, path, progress=None):
+            for i in range(200):
+                progress(i, 200)
+                gate.set()
+                threading.Event().wait(0.01)
+            raise AssertionError("no s'ha aturat")
+
+    monkeypatch.setattr(b, "_pipeline", lambda opts: SlowPipe())
+    monkeypatch.setattr(b, "_release_later", lambda: None)
+    assert b.start({"formats": ["srt"]}) is None
+    assert gate.wait(5)
+    b.stop()
+    assert b.state()["stopping"] is True
+    b.worker.join(5)
+    assert not b.running
+    assert [it.status for it in b.items] == ["waiting", "waiting"]
+    assert b.state()["message"].startswith("Aturat")
+
+
+def test_eta_waits_for_enough_progress():
+    from fabra_subs.app.backend import Item
+
+    it = Item(1, None, "a.mp3", status="working", started=100.0)
+    it.progress = 0.01
+    assert it.eta(now=110.0) is None
+    it.progress = 0.25
+    assert it.eta(now=110.0) == 30.0
+    it.status = "done"
+    assert it.eta(now=110.0) is None

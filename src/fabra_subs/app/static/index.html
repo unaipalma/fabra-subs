@@ -10,69 +10,87 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<main class="app">
-  <section class="files" id="card">
-    <div class="drop" id="drop">
-      <svg class="drop-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" fill="none"
-              stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <p class="drop-title">Deixa anar aquí vídeos o àudios</p>
-      <button class="btn" id="pick" type="button">Tria fitxers…</button>
+<main class="app" id="card">
+  <header class="head">
+    <img src="icon.png" alt="">
+    <div class="head-text">
+      <h1>FABRA Subtítols</h1>
+      <p>Subtítols en català, fets al teu ordinador</p>
     </div>
-    <div class="list-wrap" id="listWrap" hidden>
-      <ul class="list" id="list"></ul>
-      <div class="list-foot">
-        <button class="btn small" id="add" type="button">Afegeix…</button>
-        <button class="btn small quiet" id="clear" type="button" hidden>Treu els acabats</button>
-        <span class="count" id="count"></span>
-      </div>
+    <button class="icon-btn" id="openSheet" type="button" title="Opcions" aria-label="Opcions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="drop" id="drop">
+    <div class="drop-ring">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
     </div>
-    <div class="drop-overlay"><span>Deixa'ls anar</span></div>
+    <h2>Arrossega aquí un vídeo o un àudio</h2>
+    <p id="dropNote">Els subtítols es fan aquí mateix, sense internet, i es desen al costat del fitxer.</p>
+    <button class="btn" id="pick" type="button">Tria fitxers…</button>
   </section>
 
-  <section class="opts">
-    <div class="row">
-      <span class="key">Formats</span>
-      <div class="formats" id="formats"></div>
-    </div>
-    <div class="row">
-      <span class="key">Text</span>
-      <div class="checks">
-        <label><input type="checkbox" id="punct" checked> Puntuació i majúscules</label>
-        <label><input type="checkbox" id="digits" checked> Números en xifres</label>
-      </div>
-    </div>
-    <div class="row">
-      <span class="key">Desa</span>
-      <div class="folder">
-        <span class="folder-path" id="folder"></span>
-        <button class="btn small quiet" id="changeFolder" type="button">Canvia…</button>
-      </div>
-    </div>
-    <div class="row">
-      <span class="key">Model</span>
-      <div class="model-box">
-        <select id="model" class="model"></select>
-        <span class="model-note" id="modelNote"></span>
-      </div>
-    </div>
-    <div class="row" id="customRow" hidden>
-      <span class="key"></span>
-      <div class="folder">
-        <input id="customModel" class="custom" type="text" spellcheck="false"
-               placeholder="usuari/model de Hugging Face o carpeta" aria-label="Un altre model">
-        <button class="btn small quiet" id="pickModel" type="button">Carpeta…</button>
-      </div>
+  <section class="files" id="listWrap" hidden>
+    <ul class="list" id="list"></ul>
+    <div class="list-foot">
+      <button class="add" id="add" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Afegeix fitxers…
+      </button>
+      <button class="link-btn" id="clear" type="button" hidden>Treu els acabats</button>
+      <span class="count" id="count"></span>
     </div>
   </section>
 
-  <footer class="bottom">
+  <button class="summary" id="summary" type="button" title="Canvia les opcions">
+    <span class="chips" id="chips"></span>
+    <span class="summary-edit">Canvia…</span>
+  </button>
+
+  <footer class="bottom" id="bottom">
     <p class="status" id="status" aria-live="polite"></p>
-    <button class="btn quiet" id="openOut" type="button" hidden>Obre la carpeta</button>
+    <button class="btn" id="stop" type="button" hidden>Atura</button>
     <button class="btn primary" id="start" type="button">Fes els subtítols</button>
   </footer>
+
+  <div class="drop-overlay"><span>Deixa'ls anar</span></div>
 </main>
+
+<div class="sheet-bg" id="sheet" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Opcions</h2>
+      <button class="btn primary small" id="closeSheet" type="button">Fet</button>
+    </div>
+    <div class="group">
+      <div class="row">
+        <div class="row-text"><div class="row-title">Formats</div><div class="row-note">Quins fitxers vols. En pots triar més d'un.</div></div>
+        <div class="formats" id="formats"></div>
+      </div>
+      <label class="row">
+        <div class="row-text"><div class="row-title">Puntuació i majúscules</div><div class="row-note">Posa punts, comes i majúscules al text.</div></div>
+        <input type="checkbox" class="switch" id="punct" checked>
+      </label>
+      <label class="row">
+        <div class="row-text"><div class="row-title">Números en xifres</div><div class="row-note">«vint-i-tres» s'escriu 23.</div></div>
+        <input type="checkbox" class="switch" id="digits" checked>
+      </label>
+      <div class="row">
+        <div class="row-text"><div class="row-title">On es desen</div><div class="row-note path" id="folder"></div></div>
+        <button class="link-btn" id="changeFolder" type="button">Canvia…</button>
+      </div>
+      <div class="row">
+        <div class="row-text"><div class="row-title">Model</div><div class="row-note" id="modelNote"></div></div>
+        <select id="model" class="model" aria-label="Model"></select>
+      </div>
+      <div class="row" id="customRow" hidden>
+        <input id="customModel" class="custom" type="text" spellcheck="false"
+               placeholder="usuari/model de Hugging Face o carpeta" aria-label="Un altre model">
+        <button class="link-btn" id="pickModel" type="button">Carpeta…</button>
+      </div>
+    </div>
+  </section>
+</div>
 <input type="file" id="fileInput" multiple accept="audio/*,video/*,.mkv,.ts,.mts" hidden>
 </body>
 </html>

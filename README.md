@@ -19,7 +19,8 @@ els d'un subtitulador. Funciona a **Windows, macOS i Linux**, en CPU, i no neces
 ![fabra-subs a la terminal](https://raw.githubusercontent.com/unaipalma/fabra-subs/main/docs/cli.png)
 
 Si no vols terminal, hi ha una finestra senzilla (`fabra-subs-gui`, o l'executable de Windows): hi deixes anar els
-fitxers, tries el format i prou.
+fitxers i prem «Fes els subtítols». Les opcions (formats, puntuació, carpeta i model) són a la roda dentada, i es poden
+aturar a mig fer amb «Atura».
 
 <img src="https://raw.githubusercontent.com/unaipalma/fabra-subs/main/docs/finestra.png" alt="La finestra de fabra-subs" width="480">
 
@@ -120,7 +121,7 @@ fabra-subs entrevista.mp4 --stdout -f json -q     # amb els temps de cada paraul
 
 ## Models
 
-Per defecte fa servir FABRA, però en pots triar un altre, des de la consola amb `-m` o des de la finestra a «Model».
+Per defecte fa servir FABRA, però en pots triar un altre, des de la consola amb `-m` o des de la finestra a «Opcions → Model».
 Tots funcionen amb CPU i sense internet un cop baixats:
 
 | `-m` | Model | Llengües | Llicència | Baixada | Amb CPU |
@@ -146,7 +147,7 @@ Whisper és del BSC, es baixa tal com el publica i conserva la seva llicència.
 ### Un model que no és a la llista
 
 `-m` també accepta una carpeta del teu ordinador o un repositori de Hugging Face, i a la finestra hi ha
-«Model → Un altre model…»:
+«Opcions → Model → Un altre model…»:
 
 ```bash
 fabra-subs video.mp4 -m C:\models\el-meu-model    # una carpeta

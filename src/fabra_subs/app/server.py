@@ -103,6 +103,9 @@ def make_server(backend: Backend, port: int = 0) -> tuple[ThreadingHTTPServer, s
             if action == "start":
                 err = backend.start(args)
                 self._json({"error": err} if err else {"ok": True})
+            elif action == "stop":
+                backend.stop()
+                self._json({"ok": True})
             elif action == "add_paths":
                 self._json({"added": backend.add_paths(args.get("paths", []))})
             elif action == "pick_files":
