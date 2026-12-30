@@ -423,7 +423,7 @@ def main(argv: list[str] | None = None) -> int:
         if written:
             where = written[0].parent
             names = ", ".join(t.name for t in written)
-            shown = names if where == src.parent else f"{names} {con.dim(_("a {where}", where=where))}"
+            shown = names if where == src.parent else names + " " + con.dim(_("a {where}", where=where))
             con.say(f"  {con._c('32', ok)} {label}  {con.dim(hms(result.duration).rjust(10))}  → {shown}")
         if not result.exact_times:
             con.say(con.dim("    " + _("avís: aquesta versió de NeMo no dona temps per paraula; els temps són aproximats")))
