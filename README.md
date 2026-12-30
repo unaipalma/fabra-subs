@@ -19,15 +19,22 @@ els d'un subtitulador. Funciona a **Windows, macOS i Linux**, en CPU, i no neces
 ![fabra-subs a la terminal](https://raw.githubusercontent.com/unaipalma/fabra-subs/main/docs/cli.png)
 
 Si no vols terminal, hi ha una finestra senzilla (`fabra-subs-gui`, o l'executable de Windows): hi deixes anar els
-fitxers i prem «Fes els subtítols». Les opcions (formats, puntuació, carpeta i model) són a la roda dentada, i es poden
-aturar a mig fer amb «Atura».
+fitxers i prem «Fes els subtítols». Les opcions (formats, puntuació, carpeta, model i idioma) són a la roda dentada, i
+es poden aturar a mig fer amb «Atura».
 
 <img src="https://raw.githubusercontent.com/unaipalma/fabra-subs/main/docs/finestra.png" alt="La finestra de fabra-subs" width="480">
 
 ![Subtítols ASS paraula a paraula](https://raw.githubusercontent.com/unaipalma/fabra-subs/main/docs/karaoke.gif)
 
-*English: offline Catalan subtitles (SRT, VTT, ASS karaoke, TXT, JSON) for any video or audio, with punctuation,
-capitalisation and numbers as digits. Windows/macOS/Linux, CPU, no PyTorch. Uses the FABRA STT model.*
+**English.** Offline subtitles for **Catalan** audio and video (SRT, VTT, ASS karaoke, TXT, JSON), with punctuation,
+capitalisation and numbers as digits. Windows, macOS and Linux, on CPU, no PyTorch. You don't need to speak Catalan to
+use it: the window, the installer and the command line are also in English (`fabra-subs --lang en`, or the gear →
+Language). The audio has to be in Catalan, and the subtitles come out in Catalan.
+
+**Castellano.** Subtítulos sin conexión para audio y vídeo **en catalán** (SRT, VTT, ASS karaoke, TXT, JSON), con
+puntuación, mayúsculas y números en cifras. Windows, macOS y Linux, con CPU y sin PyTorch. No hace falta saber catalán
+para usarlo: la ventana, el instalador y la línea de órdenes también están en castellano (`fabra-subs --lang es`, o la
+rueda dentada → Idioma). El audio tiene que ser en catalán, y los subtítulos salen en catalán.
 
 ## Per a qui és
 
@@ -105,6 +112,7 @@ ffmpeg -i reel.mp4 -vf ass=reel.ass -c:a copy reel_subtitulat.mp4
 | `-m, --model` | `fabra` | `whisper`, una carpeta o un repo de Hugging Face (vegeu [Models](#models)) |
 | `--models` | | la llista de models, amb la llicència i la mida |
 | `--engine nemo` | `onnx` | el model `.nemo` original (cal `pip install "fabra-subs[nemo]"`) |
+| `--lang ca\|es\|en` | el del sistema | idioma dels missatges i de l'ajuda (els subtítols sempre són de català) |
 | `--overwrite`, `-q`, `--stdout` | | sobreescriure, silenci, per pantalla |
 
 ## Amb una IA
@@ -235,7 +243,7 @@ python packaging/build.py   # executables amb PyInstaller (dist/)
 Les etiquetes `v*` construeixen els executables de Windows, macOS i Linux i els pengen a la release, publiquen el
 paquet a PyPI i la imatge a `ghcr.io/unaipalma/fabra-subs`.
 
-Variables d'entorn útils: `FABRA_SUBS_MODEL`, `FABRA_SUBS_PUNCT_MODEL` i `FABRA_SUBS_CAPS_MODEL` (carpetes locals dels models, per funcionar
+Variables d'entorn útils: `FABRA_SUBS_LANG` (`ca`, `es` o `en`), `FABRA_SUBS_MODEL`, `FABRA_SUBS_PUNCT_MODEL` i `FABRA_SUBS_CAPS_MODEL` (carpetes locals dels models, per funcionar
 sense internet), `FABRA_SUBS_NEMOTRON` (l'ONNX de Nemotron, si ja el tens), `FABRA_SUBS_CACHE` (on es desen els
 models de parlants), `HF_HOME` (memòria cau de Hugging Face).
 

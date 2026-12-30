@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .i18n import _
+
 import json
 from dataclasses import asdict, dataclass, field
 
@@ -166,7 +168,7 @@ def _ts(seconds: float, sep: str) -> str:
 
 
 def speaker_label(n: int) -> str:
-    return f"Parlant {n}"
+    return _("Parlant {n}", n=n)
 
 
 def _speaker_changes(cues: list[Cue]) -> list[bool]:

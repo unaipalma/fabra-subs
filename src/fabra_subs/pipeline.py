@@ -5,6 +5,8 @@ El fan servir tant la línia d'ordres com la finestra (gui.py).
 
 from __future__ import annotations
 
+from .i18n import _
+
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,7 +59,7 @@ class Pipeline:
         from . import hub
 
         hub.say = say
-        say("Carregant el model de veu…")
+        say(_("Carregant el model de veu…"))
         self.asr = load_transcriber(opts.engine, opts.model, device=opts.device, decoding=opts.decoding,
                                     precision=opts.precision, threads=opts.threads)
         self.model_label = "FABRA STT v1" if opts.engine == "nemo" and opts.model is None else self.asr.label
@@ -72,7 +74,7 @@ class Pipeline:
 
                 self.punctuator = Punctuator(opts.punct_model or PUNCT_MODEL, threads=opts.threads)
             except Exception as e:  # la puntuació és un extra: si falla, seguim
-                say(f"avís: no he pogut carregar la puntuació ({e}); continuo sense")
+                say(_("avís: no he pogut carregar la puntuació ({e}); continuo sense", e=e))
 
     def run(self, src: Path, progress: Progress | None = None) -> Result:
         t0 = time.time()
@@ -84,7 +86,7 @@ class Pipeline:
             from .diarize import Diarizer, assign_speakers
 
             if self.diarizer is None or self.diarizer_n != self.opts.speakers:
-                self.say("Carregant el model de parlants (la primera vegada es baixa)…")
+                self.say(_("Carregant el model de parlants (la primera vegada es baixa)…"))
                 self.diarizer = Diarizer(self.opts.speakers, threads=self.opts.threads)
                 self.diarizer_n = self.opts.speakers
             words = assign_speakers(words, self.diarizer.segments(audio))

@@ -10,6 +10,8 @@ A més d'aquests, `-m` accepta qualsevol carpeta o repositori de Hugging Face qu
 
 from __future__ import annotations
 
+from .i18n import _
+
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -94,15 +96,15 @@ def tokens_have_punctuation(tokens: Path) -> bool:
 
 def table() -> str:
     """El text de `fabra-subs --models`."""
-    rows = [("nom", "model", "llengües", "llicència", "baixada")]
-    rows += [(m.id, m.name, m.languages, m.license, m.size) for m in CATALOG]
+    rows = [tuple(_(h) for h in ("nom", "model", "llengües", "llicència", "baixada"))]
+    rows += [(m.id, m.name, _(m.languages), m.license, m.size) for m in CATALOG]
     widths = [max(len(r[i]) for r in rows) for i in range(len(rows[0]))]
     lines = ["  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in rows]
     lines.insert(1, "  ".join("-" * w for w in widths))
     lines += [
         "",
-        "Fes-lo servir amb -m, per exemple: fabra-subs video.mp4 -m whisper",
-        "També accepta una carpeta o un repo de Hugging Face: transductors de NeMo en ONNX o Whisper de",
-        "faster-whisper. Els models que no són FABRA són d'altres autors i conserven la seva llicència.",
+        _("Fes-lo servir amb -m, per exemple: fabra-subs video.mp4 -m whisper"),
+        _("També accepta una carpeta o un repo de Hugging Face: transductors de NeMo en ONNX o Whisper de"),
+        _("faster-whisper. Els models que no són FABRA són d'altres autors i conserven la seva llicència."),
     ]
     return "\n".join(lines)

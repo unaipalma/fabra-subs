@@ -194,3 +194,80 @@ def test_eta_waits_for_enough_progress():
     assert it.eta(now=110.0) == 30.0
     it.status = "done"
     assert it.eta(now=110.0) is None
+
+
+def test_the_window_speaks_three_languages(app):
+    from fabra_subs import i18n
+
+    backend, base, token = app
+    st = call(base, "/api/state", token)
+    assert st["lang"] == "ca" and [x["id"] for x in st["langs"]] == ["ca", "es", "en"]
+    assert call(base, "/api/set_lang", token, {"lang": "en"})["lang"] == "en"
+    st = call(base, "/api/state", token)
+    assert st["lang"] == "en" and st["models"][0]["note"] == "Catalan · the default model"
+    assert "en" in i18n.config_file().read_text()      # es recorda per a la propera vegada
+    assert call(base, "/api/start", token, {"formats": []})["error"] == "Choose at least one format."
+    assert call(base, "/api/set_lang", token, {"lang": "fr"})["lang"] == "en"  # una que no hi és no canvia res
+
+
+def test_every_window_text_has_spanish_and_english():
+    import re
+
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    table = set(re.findall(r'^  "((?:[^"\\]|\\.)*)": \[', js, re.M))
+    used = set(re.findall(r'\bt\("((?:[^"\\]|\\.)*)"', js))
+    used |= set(re.findall(r"data-t>([^<]+)<", html))
+    used |= set(re.findall(r'data-t-(?:title|placeholder)="([^"]+)"', html))
+    for cond in re.findall(r"t\(([^()]*\?[^()]*)\)", js):  # t(cond ? "a" : "b")
+        used |= set(re.findall(r'"((?:[^"\\]|\\.)*)"', cond))
+    used |= set(re.findall(r'(?:waiting|working|done|error|uploading): "([^"]+)"', js))
+    used |= set(re.findall(r'^  \w+: "([^"]+)",$', js, re.M))  # FORMAT_INFO
+    missing = sorted(u for u in used if u not in table)
+    assert not missing, missing
+
+
+def test_cli_speaks_three_languages(capsys):
+    from fabra_subs import i18n
+    from fabra_subs.cli import parse_args
+
+    for lang, word in (("ca", "sortida"), ("es", "salida"), ("en", "output")):
+        with pytest.raises(SystemExit):
+            parse_args(["--lang", lang, "-h"])
+        assert word + ":" in capsys.readouterr().out
+    i18n.set_lang("ca")
+
+
+def test_language_comes_from_the_system(monkeypatch):
+    from fabra_subs import i18n
+
+    assert i18n.normalize("ca_ES.UTF-8") == "ca" and i18n.normalize("ca-ES-valencia") == "ca"
+    assert i18n.normalize("es_ES") == "es" and i18n.normalize("gl_ES") == "es" and i18n.normalize("eu") == "es"
+    assert i18n.normalize("en_GB") == "en" and i18n.normalize("fr_FR") == "en"
+    assert i18n.normalize("C") is None and i18n.normalize("") is None
+    monkeypatch.delenv("FABRA_SUBS_LANG")
+    for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("LANG", "es_ES.UTF-8")
+    assert i18n.detect() == "es"
+    i18n.set_lang("en", remember=True)          # el que es tria a la finestra mana sobre el sistema
+    assert i18n.detect() == "en"
+
+
+def test_every_python_text_has_spanish_and_english():
+    import ast
+    from pathlib import Path
+
+    from fabra_subs.i18n import T
+
+    root = Path(__file__).resolve().parent.parent / "src" / "fabra_subs"
+    missing, seen = [], 0
+    for py in root.rglob("*.py"):
+        for node in ast.walk(ast.parse(py.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "_" and node.args:
+                arg = node.args[0]
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    seen += 1
+                    if arg.value not in T:
+                        missing.append(f"{py.name}: {arg.value}")
+    assert seen > 80 and not missing, missing

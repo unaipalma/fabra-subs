@@ -11,12 +11,15 @@ import time
 from pathlib import Path
 
 from . import __version__
+from . import i18n
+from .i18n import _
 from .subtitles import FORMATS, Layout
 
 MEDIA_EXT = {".mp4", ".mkv", ".mov", ".avi", ".webm", ".mp3", ".wav", ".m4a", ".ogg", ".opus", ".flac", ".aac",
              ".wma", ".mpg", ".mpeg", ".m4v", ".3gp", ".ts", ".mts"}
 
-EXAMPLES = """\
+EXAMPLES = {
+    "ca": """\
 exemples:
   fabra-subs video.mp4                      video.srt al costat del vídeo
   fabra-subs video.mp4 -f srt,vtt,txt       diversos formats d'una vegada
@@ -27,34 +30,97 @@ exemples:
   fabra-subs entrevista.mp4 -m whisper      amb un altre model (fabra-subs --models)
 
 La primera vegada es baixen els models (uns 700 MB amb FABRA). Després tot funciona sense internet.
-Més informació: https://github.com/unaipalma/fabra-subs"""
+Més informació: https://github.com/unaipalma/fabra-subs""",
+    "es": """\
+ejemplos:
+  fabra-subs video.mp4                      video.srt junto al vídeo
+  fabra-subs video.mp4 -f srt,vtt,txt       varios formatos a la vez
+  fabra-subs reel.mp4 -f ass                palabra a palabra, para redes
+  fabra-subs clases/ -o subtitulos/         todos los vídeos y audios de una carpeta
+  fabra-subs reunion.m4a -f txt --speakers auto
+  fabra-subs nota.ogg -f txt --stdout       el texto por pantalla
+  fabra-subs entrevista.mp4 -m whisper      con otro modelo (fabra-subs --models)
 
+El audio tiene que ser en catalán: los subtítulos salen en catalán.
+La primera vez se descargan los modelos (unos 700 MB con FABRA). Después todo funciona sin internet.
+Más información: https://github.com/unaipalma/fabra-subs""",
+    "en": """\
+examples:
+  fabra-subs video.mp4                      video.srt next to the video
+  fabra-subs video.mp4 -f srt,vtt,txt       several formats at once
+  fabra-subs reel.mp4 -f ass                word by word, for social media
+  fabra-subs lessons/ -o subtitles/         every video and audio file in a folder
+  fabra-subs meeting.m4a -f txt --speakers auto
+  fabra-subs note.ogg -f txt --stdout       print the text
+  fabra-subs interview.mp4 -m whisper       with another model (fabra-subs --models)
 
-# argparse escriu els seus missatges en anglès: aquí els posem en català.
-_CA = {
-    "usage: ": "ús: ",
-    "positional arguments": "entrada",
-    "options": "opcions",
-    "optional arguments": "opcions",
-    "show this help message and exit": "mostra aquesta ajuda",
-    "show program's version number and exit": "mostra la versió",
-    "unrecognized arguments: %s": "no entenc aquests arguments: %s",
-    "expected one argument": "hi falta el valor",
-    "expected at most one argument": "com a molt un valor",
-    "expected at least one argument": "com a mínim un valor",
-    "expected %s argument": "calen %s valors",
-    "expected %s arguments": "calen %s valors",
-    "invalid choice: %(value)r (choose from %(choices)s)": "«%(value)s» no és vàlid (tria entre %(choices)s)",
-    "invalid %(type)s value: %(value)r": "«%(value)s» no és un valor vàlid",
-    "argument %(argument_name)s: %(message)s": "%(argument_name)s: %(message)s",
-    "the following arguments are required: %s": "falten aquests arguments: %s",
-    "ambiguous option: %(option)s could match %(matches)s": "%(option)s és ambigu: pot ser %(matches)s",
-    "not allowed with argument %s": "no es pot fer servir amb %s",
-    "ignored explicit argument %r": "s'ignora el valor %r",
-    "%(prog)s: error: %(message)s\n": "%(prog)s: error: %(message)s\nEscriu «fabra-subs -h» per veure'n l'ajuda.\n",
+The audio must be in Catalan: subtitles come out in Catalan.
+The models are downloaded the first time (about 700 MB with FABRA). After that it all works offline.
+More information: https://github.com/unaipalma/fabra-subs""",
 }
-argparse._ = lambda text: _CA.get(text, text)  # type: ignore[attr-defined]
-argparse.ngettext = lambda one, many, n: _CA.get(one if n == 1 else many, one if n == 1 else many)  # type: ignore[attr-defined]
+
+
+# argparse escriu els seus missatges en anglès: aquí els posem en català o en castellà.
+_ARGPARSE = {
+    "ca": {
+        "usage: ": "ús: ",
+        "positional arguments": "entrada",
+        "options": "opcions",
+        "optional arguments": "opcions",
+        "show this help message and exit": "mostra aquesta ajuda",
+        "show program's version number and exit": "mostra la versió",
+        "unrecognized arguments: %s": "no entenc aquests arguments: %s",
+        "expected one argument": "hi falta el valor",
+        "expected at most one argument": "com a molt un valor",
+        "expected at least one argument": "com a mínim un valor",
+        "expected %s argument": "calen %s valors",
+        "expected %s arguments": "calen %s valors",
+        "invalid choice: %(value)r (choose from %(choices)s)": "«%(value)s» no és vàlid (tria entre %(choices)s)",
+        "invalid %(type)s value: %(value)r": "«%(value)s» no és un valor vàlid",
+        "argument %(argument_name)s: %(message)s": "%(argument_name)s: %(message)s",
+        "the following arguments are required: %s": "falten aquests arguments: %s",
+        "ambiguous option: %(option)s could match %(matches)s": "%(option)s és ambigu: pot ser %(matches)s",
+        "not allowed with argument %s": "no es pot fer servir amb %s",
+        "ignored explicit argument %r": "s'ignora el valor %r",
+        "%(prog)s: error: %(message)s\n": "%(prog)s: error: %(message)s\nEscriu «fabra-subs -h» per veure'n l'ajuda.\n",
+    },
+    "es": {
+        "usage: ": "uso: ",
+        "positional arguments": "entrada",
+        "options": "opciones",
+        "optional arguments": "opciones",
+        "show this help message and exit": "muestra esta ayuda",
+        "show program's version number and exit": "muestra la versión",
+        "unrecognized arguments: %s": "no entiendo estos argumentos: %s",
+        "expected one argument": "falta el valor",
+        "expected at most one argument": "como mucho un valor",
+        "expected at least one argument": "como mínimo un valor",
+        "expected %s argument": "hacen falta %s valores",
+        "expected %s arguments": "hacen falta %s valores",
+        "invalid choice: %(value)r (choose from %(choices)s)": "«%(value)s» no es válido (elige entre %(choices)s)",
+        "invalid %(type)s value: %(value)r": "«%(value)s» no es un valor válido",
+        "argument %(argument_name)s: %(message)s": "%(argument_name)s: %(message)s",
+        "the following arguments are required: %s": "faltan estos argumentos: %s",
+        "ambiguous option: %(option)s could match %(matches)s": "%(option)s es ambiguo: puede ser %(matches)s",
+        "not allowed with argument %s": "no se puede usar con %s",
+        "ignored explicit argument %r": "se ignora el valor %r",
+        "%(prog)s: error: %(message)s\n": "%(prog)s: error: %(message)s\nEscribe «fabra-subs -h» para ver la ayuda.\n",
+    },
+    "en": {
+        "%(prog)s: error: %(message)s\n": "%(prog)s: error: %(message)s\nRun «fabra-subs -h» for help.\n",
+    },
+}
+argparse._ = lambda text: _ARGPARSE[i18n.lang()].get(text, text)  # type: ignore[attr-defined]
+argparse.ngettext = lambda one, many, n: argparse._(one if n == 1 else many)  # type: ignore[attr-defined]
+
+
+def _lang_from_argv(argv: list[str]) -> None:
+    """--lang es s'ha de saber abans de muntar l'ajuda."""
+    for i, a in enumerate(argv):
+        if a == "--lang" and i + 1 < len(argv):
+            i18n.set_lang(argv[i + 1])
+        elif a.startswith("--lang="):
+            i18n.set_lang(a.split("=", 1)[1])
 
 
 class _Help(argparse.RawDescriptionHelpFormatter):
@@ -62,64 +128,67 @@ class _Help(argparse.RawDescriptionHelpFormatter):
         super().__init__(prog, max_help_position=30, width=min(100, shutil.get_terminal_size().columns))
 
     def add_usage(self, usage, actions, groups, prefix=None):
-        return super().add_usage(usage, actions, groups, "ús: ")
+        return super().add_usage(usage, actions, groups, argparse._("usage: "))
 
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    _lang_from_argv(sys.argv[1:] if argv is None else argv)
     p = argparse.ArgumentParser(
-        prog="fabra-subs", formatter_class=_Help, add_help=False, epilog=EXAMPLES,
-        description="Subtítols en català (SRT, VTT, ASS, TXT o JSON) per a qualsevol vídeo o àudio, amb el model "
-                    "FABRA.\nTot es fa al teu ordinador.",
+        prog="fabra-subs", formatter_class=_Help, add_help=False, epilog=EXAMPLES[i18n.lang()],
+        description=_("Subtítols en català (SRT, VTT, ASS, TXT o JSON) per a qualsevol vídeo o àudio, amb el model "
+                      "FABRA.\nTot es fa al teu ordinador."),
     )
-    p._positionals.title = "entrada"
+    p._positionals.title = _("entrada")
     p.add_argument("--selftest", action="store_true", help=argparse.SUPPRESS)
-    p.add_argument("inputs", nargs="*", metavar="FITXER", help="vídeos, àudios o carpetes (qualsevol format que llegeixi ffmpeg)")
+    p.add_argument("inputs", nargs="*", metavar=_("FITXER"), help=_("vídeos, àudios o carpetes (qualsevol format que llegeixi ffmpeg)"))
 
-    out = p.add_argument_group("sortida")
+    out = p.add_argument_group(_("sortida"))
     out.add_argument("-f", "--format", default="srt", metavar="FORMATS",
-                     help=f"separats per comes: {', '.join(FORMATS)} (per defecte: srt)")
-    out.add_argument("-o", "--output-dir", type=Path, default=None, metavar="CARPETA",
-                     help="on es desen (per defecte, al costat de cada fitxer)")
-    out.add_argument("--stdout", action="store_true", help="escriu el resultat per pantalla en lloc d'un fitxer")
-    out.add_argument("--overwrite", action="store_true", help="sobreescriu els fitxers que ja existeixin")
+                     help=_("separats per comes: {formats} (per defecte: srt)", formats=", ".join(FORMATS)))
+    out.add_argument("-o", "--output-dir", type=Path, default=None, metavar=_("CARPETA"),
+                     help=_("on es desen (per defecte, al costat de cada fitxer)"))
+    out.add_argument("--stdout", action="store_true", help=_("escriu el resultat per pantalla en lloc d'un fitxer"))
+    out.add_argument("--overwrite", action="store_true", help=_("sobreescriu els fitxers que ja existeixin"))
 
-    text = p.add_argument_group("text")
+    text = p.add_argument_group(_("text"))
     text.add_argument("--no-punctuation", action="store_true",
-                      help="sense puntuació ni majúscules (tal com el dona el model)")
+                      help=_("sense puntuació ni majúscules (tal com el dona el model)"))
     text.add_argument("--numbers", default="digits", choices=["digits", "words"],
-                      help="digits (per defecte): de l'11 amunt, percentatges i decimals en xifres; "
-                           "words: en lletres, tal com es diuen")
+                      help=_("digits (per defecte): de l'11 amunt, percentatges i decimals en xifres; "
+                             "words: en lletres, tal com es diuen"))
     text.add_argument("--speakers", default=None, metavar="N|auto",
-                      help="experimental: qui parla. «auto» ho detecta (fins a 8 veus) o digues quantes n'hi ha. "
-                           "Afegeix [P1], [P2]… al SRT i «Parlant 1:» al TXT")
+                      help=_("experimental: qui parla. «auto» ho detecta (fins a 8 veus) o digues quantes n'hi ha. "
+                             "Afegeix [P1], [P2]… al SRT i «Parlant 1:» al TXT"))
 
-    subs = p.add_argument_group("subtítols")
-    subs.add_argument("--max-chars", type=int, default=42, metavar="N", help="caràcters per línia (per defecte: 42)")
-    subs.add_argument("--max-lines", type=int, default=2, metavar="N", help="línies per subtítol (per defecte: 2)")
+    subs = p.add_argument_group(_("subtítols"))
+    subs.add_argument("--max-chars", type=int, default=42, metavar="N", help=_("caràcters per línia (per defecte: 42)"))
+    subs.add_argument("--max-lines", type=int, default=2, metavar="N", help=_("línies per subtítol (per defecte: 2)"))
     subs.add_argument("--max-duration", type=float, default=6.0, metavar="S",
-                      help="segons com a màxim per subtítol (per defecte: 6)")
+                      help=_("segons com a màxim per subtítol (per defecte: 6)"))
 
-    eng = p.add_argument_group("model i rendiment")
+    eng = p.add_argument_group(_("model i rendiment"))
     eng.add_argument("-m", "--model", default=None,
-                     help="fabra (per defecte) o whisper; o una carpeta o un repo de Hugging Face")
-    eng.add_argument("--models", action="store_true", help="llista els models provats, amb la llicència i la mida")
+                     help=_("fabra (per defecte) o whisper; o una carpeta o un repo de Hugging Face"))
+    eng.add_argument("--models", action="store_true", help=_("llista els models provats, amb la llicència i la mida"))
     eng.add_argument("--precision", default="fp32", choices=["fp32", "int8"],
-                     help="int8: 140 MB en lloc de 480 MB, una mica pitjor (per defecte: fp32; Whisper sempre és int8)")
-    eng.add_argument("--threads", type=int, default=None, metavar="N", help="fils de CPU (per defecte: tots)")
+                     help=_("int8: 140 MB en lloc de 480 MB, una mica pitjor (per defecte: fp32; Whisper sempre és int8)"))
+    eng.add_argument("--threads", type=int, default=None, metavar="N", help=_("fils de CPU (per defecte: tots)"))
     eng.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"],
-                     help="cuda necessita la versió GPU de sherpa-onnx (per defecte: auto)")
+                     help=_("cuda necessita la versió GPU de sherpa-onnx (per defecte: auto)"))
     eng.add_argument("--engine", default="onnx", choices=["onnx", "nemo"],
-                     help="nemo: el .nemo original amb PyTorch, cal fabra-subs[nemo] (per defecte: onnx)")
+                     help=_("nemo: el .nemo original amb PyTorch, cal fabra-subs[nemo] (per defecte: onnx)"))
     eng.add_argument("--decoding", default="greedy", choices=["greedy", "greedy_batch"], help=argparse.SUPPRESS)
     eng.add_argument("--batch-size", type=int, default=None, help=argparse.SUPPRESS)
     eng.add_argument("--chunk", type=float, default=20.0, help=argparse.SUPPRESS)
     eng.add_argument("--punct-model", default=None, help=argparse.SUPPRESS)
 
-    misc = p.add_argument_group("altres")
-    misc.add_argument("-q", "--quiet", action="store_true", help="no mostris res llevat dels errors")
-    misc.add_argument("--version", action="version", version=f"%(prog)s {__version__}", help="mostra la versió")
-    misc.add_argument("-h", "--help", action="help", help="mostra aquesta ajuda")
+    misc = p.add_argument_group(_("altres"))
+    misc.add_argument("--lang", choices=list(i18n.LANGS), default=None,
+                      help=_("llengua de l'eina: ca, es o en (els subtítols sempre són de català)"))
+    misc.add_argument("-q", "--quiet", action="store_true", help=_("no mostris res llevat dels errors"))
+    misc.add_argument("--version", action="version", version=f"%(prog)s {__version__}", help=_("mostra la versió"))
+    misc.add_argument("-h", "--help", action="help", help=_("mostra aquesta ajuda"))
 
     args = p.parse_args(argv)
     if args.selftest or args.models:
@@ -131,20 +200,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     formats = [f.strip().lower() for f in args.format.split(",") if f.strip()]
     bad = [f for f in formats if f not in FORMATS]
     if bad or not formats:
-        p.error(f"format desconegut: {', '.join(bad) or '(buit)'}. Tria entre: {', '.join(FORMATS)}")
+        p.error(_("format desconegut: {bad}. Tria entre: {formats}", bad=", ".join(bad) or _("(buit)"),
+                  formats=", ".join(FORMATS)))
     if not 5 <= args.chunk <= 30:
-        p.error("--chunk ha d'estar entre 5 i 30 segons (el model s'ha afinat amb clips de fins a 30 s)")
+        p.error(_("--chunk ha d'estar entre 5 i 30 segons (el model s'ha afinat amb clips de fins a 30 s)"))
     if args.speakers is not None:
         if args.speakers == "auto":
             args.speakers = -1
         elif args.speakers.isdigit() and int(args.speakers) >= 1:
             args.speakers = int(args.speakers)
         else:
-            p.error("--speakers ha de ser un número (1, 2, 3…) o «auto»")
+            p.error(_("--speakers ha de ser un número (1, 2, 3…) o «auto»"))
     args.formats = formats
     args.files, args.missing = expand_inputs(args.inputs)
     if args.stdout and (len(formats) != 1 or len(args.files) != 1):
-        p.error("--stdout només funciona amb un fitxer i un format")
+        p.error(_("--stdout només funciona amb un fitxer i un format"))
     return args
 
 
@@ -223,7 +293,7 @@ class Console:
 
     def error(self, msg: str) -> None:
         self._clear()
-        print(self._c("31", "error: ") + msg, file=sys.stderr, flush=True)
+        print(self._c("31", _("error: ")) + msg, file=sys.stderr, flush=True)
 
     def bar(self, label: str, frac: float, extra: str = "") -> None:
         if not self.tty:
@@ -275,10 +345,10 @@ def main(argv: list[str] | None = None) -> int:
 
     con = Console(args.quiet, ok)
     for m in args.missing:
-        con.error(f"no trobo «{m}»")
+        con.error(_("no trobo «{m}»", m=m))
     if not args.files:
         if not args.missing:
-            con.error("no hi ha cap vídeo ni àudio")
+            con.error(_("no hi ha cap vídeo ni àudio"))
         return 2
 
     jobs = []
@@ -288,7 +358,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.stdout and not args.overwrite:
             existing = [t.name for t in targets.values() if t.exists()]
             if existing:
-                con.say(con.dim(f"  {src.name}: ja hi ha {', '.join(existing)}, me'l salto (--overwrite per refer-lo)"))
+                con.say(con.dim("  " + _("{name}: ja hi ha {existing}, me'l salto (--overwrite per refer-lo)",
+                                         name=src.name, existing=", ".join(existing))))
                 continue
         jobs.append((src, targets))
     if not jobs:
@@ -306,12 +377,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         pipe = Pipeline(opts, say=lambda m: con.say(con.dim(m)))
     except Exception as e:
-        con.error(f"no he pogut carregar el model: {e}")
+        con.error(_("no he pogut carregar el model: {e}", e=e))
         return 1
-    extras = [x for x, on in (("puntuació", pipe.punctuator is not None),
-                              ("puntuació del model", pipe.own_punctuation is True and opts.punctuation),
-                              ("números en xifres", args.numbers == "digits"),
-                              ("qui parla", args.speakers is not None)) if on]
+    extras = [_(x) for x, on in (("puntuació", pipe.punctuator is not None),
+                                 ("puntuació del model", pipe.own_punctuation is True and opts.punctuation),
+                                 ("números en xifres", args.numbers == "digits"),
+                                 ("qui parla", args.speakers is not None)) if on]
     con.say(f"{con.bold('fabra-subs')} {__version__} · {pipe.model_label} · {pipe.asr.device.upper()}"
             + (con.dim(" · " + ", ".join(extras)) if extras else ""))
 
@@ -334,7 +405,8 @@ def main(argv: list[str] | None = None) -> int:
             failures += 1
             continue
         except Exception as e:  # un fitxer dolent no atura els altres
-            con.error(f"{src.name}: error inesperat ({e.__class__.__name__}: {e}). Si es repeteix, obre una incidència a GitHub.")
+            con.error(_("{name}: error inesperat ({e}). Si es repeteix, obre una incidència a GitHub.",
+                        name=src.name, e=f"{e.__class__.__name__}: {e}"))
             failures += 1
             continue
         written = []
@@ -351,16 +423,17 @@ def main(argv: list[str] | None = None) -> int:
         if written:
             where = written[0].parent
             names = ", ".join(t.name for t in written)
-            shown = names if where == src.parent else f"{names} {con.dim('a ' + str(where))}"
+            shown = names if where == src.parent else f"{names} {con.dim(_("a {where}", where=where))}"
             con.say(f"  {con._c('32', ok)} {label}  {con.dim(hms(result.duration).rjust(10))}  → {shown}")
         if not result.exact_times:
-            con.say(con.dim("    avís: aquesta versió de NeMo no dona temps per paraula; els temps són aproximats"))
+            con.say(con.dim("    " + _("avís: aquesta versió de NeMo no dona temps per paraula; els temps són aproximats")))
 
     done = len(jobs) - failures
     if done and not args.stdout:
         speed = total_audio / total_time if total_time else 0
-        con.say(con.dim(f"Fet: {done} {'fitxer' if done == 1 else 'fitxers'}, {hms(total_audio)} d'àudio en "
-                        f"{hms(total_time)} ({speed:.0f}× més ràpid que el temps real)."))
+        msg = ("Fet: {n} fitxer, {audio} d'àudio en {time} ({speed}× més ràpid que el temps real)." if done == 1 else
+               "Fet: {n} fitxers, {audio} d'àudio en {time} ({speed}× més ràpid que el temps real).")
+        con.say(con.dim(_(msg, n=done, audio=hms(total_audio), time=hms(total_time), speed=f"{speed:.0f}")))
     return 1 if failures else 0
 
 

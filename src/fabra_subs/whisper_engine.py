@@ -8,6 +8,8 @@ s'arrosseguen errors ni repeticions d'un tros a l'altre.
 
 from __future__ import annotations
 
+from .i18n import _
+
 import os
 import sys
 import types
@@ -32,7 +34,7 @@ def _import_faster_whisper():
         import faster_whisper
     except ImportError as e:
         raise RuntimeError(
-            "els models Whisper necessiten faster-whisper. Instal·la'l amb `pip install \"fabra-subs[whisper]\"`."
+            _("els models Whisper necessiten faster-whisper. Instal·la'l amb `pip install \"fabra-subs[whisper]\"`.")
         ) from e
     return faster_whisper
 
@@ -41,7 +43,8 @@ def resolve_whisper_model(model: str) -> Path:
     local = Path(model).expanduser()
     if local.is_dir():
         if not (local / "model.bin").is_file():
-            raise RuntimeError(f"a {local} hi falta model.bin: cal un Whisper en format CTranslate2 (faster-whisper)")
+            raise RuntimeError(_("a {local} hi falta model.bin: cal un Whisper en format CTranslate2 (faster-whisper)",
+                                 local=local))
         return local
     from .hub import snapshot
 

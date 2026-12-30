@@ -5,6 +5,8 @@ Tots dos tornen paraules amb temps absoluts a partir dels trossos d'àudio.
 
 from __future__ import annotations
 
+from .i18n import _
+
 import os
 import sys
 from typing import Callable, Iterable, Protocol
@@ -46,7 +48,7 @@ def load_transcriber(
 
         return NemoTranscriber(model or NEMO_MODEL, device=device, decoding=decoding)
     if engine != "onnx":
-        raise ValueError(f"motor desconegut: {engine}")
+        raise ValueError(_("motor desconegut: {engine}", engine=engine))
 
     from pathlib import Path
 
@@ -64,7 +66,7 @@ def load_transcriber(
         from .hub import looks_like_path
 
         if looks_like_path(target):
-            raise RuntimeError(f"no trobo la carpeta {target}")
+            raise RuntimeError(_("no trobo la carpeta {folder}", folder=target))
         kind = models.kind_of_repo(target)
     if kind == models.WHISPER:
         from .whisper_engine import WhisperTranscriber

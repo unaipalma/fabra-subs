@@ -12,6 +12,8 @@ PyPI de sherpa-onnx porti `OnlineSpeakerDiarization`, aquest fitxer es podrà su
 
 from __future__ import annotations
 
+from .i18n import _
+
 import os
 from pathlib import Path
 
@@ -113,7 +115,7 @@ class Nemotron:
         self.session = ort.InferenceSession(str(model), so, providers=["CPUExecutionProvider"])
         kind = self.session.get_modelmeta().custom_metadata_map.get("model_type")
         if kind != "nemotron_3_diarization":
-            raise ValueError(f"{model} no és un ONNX de Nemotron 3 Diarization")
+            raise ValueError(_("{model} no és un ONNX de Nemotron 3 Diarization", model=model))
 
     def activity(self, audio: np.ndarray) -> np.ndarray:
         """Matriu booleana [trames de 10 ms, 8]: qui parla a cada moment."""

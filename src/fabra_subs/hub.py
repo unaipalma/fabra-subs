@@ -6,6 +6,8 @@ alguna cosa, es diu un sol cop què es baixa i quant en porta, mirant com creix 
 
 from __future__ import annotations
 
+from .i18n import _
+
 import os
 import sys
 import threading
@@ -72,7 +74,7 @@ def snapshot(repo: str, allow_patterns: list[str], what: str) -> Path:
     disable_progress_bars()
     hf_logging.set_verbosity_error()  # en importar-se torna a WARNING: cal fer-ho després
     if looks_like_path(repo):
-        raise RuntimeError(f"no trobo la carpeta {repo}")
+        raise RuntimeError(_("no trobo la carpeta {folder}", folder=repo))
     try:
         local = Path(snapshot_download(repo, allow_patterns=allow_patterns, local_files_only=True))
         if _has_all(local, allow_patterns):
@@ -82,7 +84,7 @@ def snapshot(repo: str, allow_patterns: list[str], what: str) -> Path:
 
     folder = _repo_dir(repo)
     start = _size(folder) if folder.exists() else 0
-    say(f"Baixant {what} de Hugging Face (només la primera vegada)…")
+    say(_("Baixant {what} de Hugging Face (només la primera vegada)…", what=_(what)))
     done = threading.Event()
 
     def watch() -> None:
@@ -101,9 +103,11 @@ def snapshot(repo: str, allow_patterns: list[str], what: str) -> Path:
         from huggingface_hub.errors import HFValidationError, RepositoryNotFoundError
 
         if isinstance(e, (RepositoryNotFoundError, HFValidationError)):
-            raise RuntimeError(f"no trobo «{repo}»: no és cap carpeta ni cap repositori públic de Hugging Face") from e
+            raise RuntimeError(_("no trobo «{repo}»: no és cap carpeta ni cap repositori públic de Hugging Face",
+                                 repo=repo)) from e
         raise RuntimeError(
-            f"no s'ha pogut baixar {what} de {repo}. Tens connexió a internet? ({e.__class__.__name__})"
+            _("no s'ha pogut baixar {what} de {repo}. Tens connexió a internet? ({e})", what=_(what), repo=repo,
+              e=e.__class__.__name__)
         ) from e
     finally:
         done.set()

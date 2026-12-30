@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .i18n import _
+
 import shutil
 import subprocess
 import wave
@@ -29,7 +31,7 @@ def ffmpeg_exe() -> str:
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception as e:
         raise AudioError(
-            "No trobo ffmpeg. Instal·la `imageio-ffmpeg` (pip) o ffmpeg al sistema."
+            _("No trobo ffmpeg. Instal·la `imageio-ffmpeg` (pip) o ffmpeg al sistema.")
         ) from e
 
 
@@ -44,17 +46,17 @@ def load_audio(path: str | Path, sample_rate: int = SAMPLE_RATE) -> np.ndarray:
     if proc.returncode != 0:
         msg = proc.stderr.decode(errors="replace")
         if "No such file" in msg:
-            why = "no existeix"
+            why = _("no existeix")
         elif "Invalid data" in msg or "moov atom" in msg:
-            why = "no és un vídeo o àudio vàlid (o està malmès)"
+            why = _("no és un vídeo o àudio vàlid (o està malmès)")
         elif "Permission denied" in msg:
-            why = "no tinc permís per llegir-lo"
+            why = _("no tinc permís per llegir-lo")
         else:
-            why = "ffmpeg no l'ha pogut descodificar"
-        raise AudioError(f"no el puc llegir: {why}.")
+            why = _("ffmpeg no l'ha pogut descodificar")
+        raise AudioError(_("no el puc llegir: {why}.", why=why))
     audio = np.frombuffer(proc.stdout, dtype=np.float32)
     if audio.size == 0:
-        raise AudioError(f"{path} no té cap pista d'àudio.")
+        raise AudioError(_("{path} no té cap pista d'àudio.", path=path))
     return audio
 
 

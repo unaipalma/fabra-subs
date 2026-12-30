@@ -6,6 +6,8 @@ dona el mateix resultat que el model .nemo original (vegeu el README).
 
 from __future__ import annotations
 
+from .i18n import _
+
 import os
 from pathlib import Path
 
@@ -32,7 +34,8 @@ def resolve_onnx_model(model: str, precision: str = "fp32") -> dict[str, Path]:
         files = _files(local, precision)
         if files is None:
             raise RuntimeError(
-                f"A {local} hi falten fitxers: calen {', '.join(PARTS)} ({precision}) i tokens.txt."
+                _("A {local} hi falten fitxers: calen {parts} ({precision}) i tokens.txt.", local=local,
+                  parts=", ".join(PARTS), precision=precision)
             )
         return files
     from .hub import snapshot
@@ -42,10 +45,10 @@ def resolve_onnx_model(model: str, precision: str = "fp32") -> dict[str, Path]:
     files = _files(path, precision)
     if files is None:
         raise RuntimeError(
-            f"{model} no és un model que fabra-subs sàpiga fer servir. Accepta transductors de NeMo "
-            f"exportats a ONNX (encoder, decoder i joiner{'.int8' if precision == 'int8' else ''}.onnx i tokens.txt), "
-            "com FABRA o AINA, o Whisper en format CTranslate2 (faster-whisper). Escriu «fabra-subs --models» per "
-            "veure els models provats."
+            _("{model} no és un model que fabra-subs sàpiga fer servir. Accepta transductors de NeMo exportats a ONNX "
+              "(encoder, decoder i joiner{suffix}.onnx i tokens.txt), com FABRA o AINA, o Whisper en format CTranslate2 "
+              "(faster-whisper). Escriu «fabra-subs --models» per veure els models provats.",
+              model=model, suffix=".int8" if precision == "int8" else "")
         )
     return files
 
@@ -63,7 +66,7 @@ class OnnxTranscriber:
         try:
             import sherpa_onnx
         except ImportError as e:  # pragma: no cover
-            raise RuntimeError("Falta sherpa-onnx. Instal·la'l amb `pip install sherpa-onnx`.") from e
+            raise RuntimeError(_("Falta sherpa-onnx. Instal·la'l amb `pip install sherpa-onnx`.")) from e
 
         files = resolve_onnx_model(model, precision)
         provider = "cuda" if device == "cuda" else "cpu"

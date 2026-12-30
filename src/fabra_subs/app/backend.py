@@ -17,8 +17,9 @@ import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import __version__
+from .. import __version__, i18n
 from ..audio import AudioError
+from ..i18n import _
 from ..subtitles import FORMATS
 
 MEDIA_EXT = {".mp4", ".mkv", ".mov", ".avi", ".webm", ".mp3", ".wav", ".m4a", ".ogg", ".opus", ".flac", ".aac",
@@ -32,6 +33,12 @@ class ModelChoice:
     note: str
     engine: str = "onnx"
     model: str | None = None   # None: el per defecte del motor
+    size: str | None = None    # la baixada, per als que no són el per defecte
+
+    def label(self) -> str:
+        """La nota de sota el selector, en la llengua de l'eina."""
+        note = _(self.note)
+        return _("{note} · {size} la primera vegada", note=note, size=self.size) if self.size else note
 
 
 def _choices() -> list[ModelChoice]:
@@ -44,8 +51,8 @@ def _choices() -> list[ModelChoice]:
     for m in CATALOG:
         if m.kind == WHISPER and importlib.util.find_spec("faster_whisper") is None:
             continue  # instal·lat sense fabra-subs[whisper]
-        note = m.note if m is CATALOG[0] else f"{m.note} · {m.size} la primera vegada"
-        out.append(ModelChoice(m.id, m.name, note, model=None if m is CATALOG[0] else m.id))
+        first = m is CATALOG[0]
+        out.append(ModelChoice(m.id, m.name, m.note, model=None if first else m.id, size=None if first else m.size))
     return out
 
 
@@ -66,6 +73,7 @@ class Item:
     error: str | None = None
     note: str | None = None
     started: float | None = None   # quan ha començat (per calcular el temps que queda)
+    speed: float | None = None     # quantes vegades més ràpid que el temps real (la nota es fa en llegir-la)
 
     def eta(self, now: float | None = None) -> float | None:
         """Els segons que falten per acabar aquest fitxer, quan ja n'hi ha prou per calcular-ho."""
@@ -79,7 +87,8 @@ class Item:
     def public(self) -> dict:
         return {"id": self.id, "name": self.name, "status": self.status, "progress": round(self.progress, 3),
                 "duration": self.duration, "outputs": [Path(p).name for p in self.outputs],
-                "folder": self.folder, "error": self.error, "note": self.note,
+                "folder": self.folder, "error": self.error,
+                "note": speed_note(self.speed) if self.speed is not None else self.note,
                 "eta": None if (e := self.eta()) is None else round(e)}
 
 
@@ -135,13 +144,15 @@ class Backend:
             return {
                 "version": __version__,
                 "mode": self.mode,
+                "lang": i18n.lang(),
+                "langs": [{"id": c, "name": i18n.NAMES[c]} for c in i18n.LANGS],
                 "running": self.running,
                 "stopping": self.stopping.is_set() and self.running,
                 "message": self.message,
                 "out_dir": _pretty(self.out_dir) if self.out_dir else None,
                 "out_default": None if self.mode == "window" else _pretty(default_out_dir()),
                 "items": [it.public() for it in self.items],
-                "models": [{"id": m.id, "name": m.name, "note": m.note} for m in MODELS],
+                "models": [{"id": m.id, "name": m.name, "note": m.label()} for m in MODELS],
                 "formats": list(FORMATS),
             }
 
@@ -166,7 +177,7 @@ class Backend:
                     if q in known:  # ja hi és: si estava fet, es torna a fer (p. ex. amb un altre model)
                         for it in self.items:
                             if it.path == q and it.status == "done" and not self.running:
-                                it.status, it.progress, it.note, it.outputs = "waiting", 0.0, None, []
+                                it.status, it.progress, it.note, it.outputs, it.speed = "waiting", 0.0, None, [], None
                                 added += 1
                         continue
                     self.items.append(Item(next(self.ids), q, q.name))
@@ -206,7 +217,7 @@ class Backend:
 
         exts = ";".join(f"*{e}" for e in sorted(MEDIA_EXT))
         paths = self.window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True,
-                                               file_types=(f"Vídeo i àudio ({exts})", "Tots els fitxers (*.*)"))
+                                               file_types=(_("Vídeo i àudio ({exts})", exts=exts), _("Tots els fitxers (*.*)")))
         return self.add_paths(paths or [])
 
     def pick_folder(self) -> str | None:
@@ -247,29 +258,33 @@ class Backend:
     def start(self, opts: dict) -> str | None:
         """Comença els fitxers pendents. Torna un missatge d'error per a la pàgina, o None."""
         if self.running:
-            return "Ja s'està fent."
+            return _("Ja s'està fent.")
         formats = [f for f in opts.get("formats", []) if f in FORMATS]
         if not formats:
-            return "Tria almenys un format."
+            return _("Tria almenys un format.")
         with self.lock:
             todo = [it for it in self.items if it.status in ("waiting", "error")]
             for it in todo:
                 it.status, it.progress, it.error, it.note = "waiting", 0.0, None, None
         if not todo:
-            return "Afegeix primer algun vídeo o àudio."
+            return _("Afegeix primer algun vídeo o àudio.")
         if opts.get("model") == "custom" and not str(opts.get("custom_model") or "").strip():
-            return "Escriu el repositori de Hugging Face o tria la carpeta del model."
+            return _("Escriu el repositori de Hugging Face o tria la carpeta del model.")
         self.stopping.clear()
         self.message = ""
         self.worker = threading.Thread(target=self._work, args=(todo, formats, opts), daemon=True)
         self.worker.start()
         return None
 
+    def set_lang(self, code: str) -> str:
+        """La llengua triada a la finestra: es desa i també la fa servir la consola."""
+        return i18n.set_lang(code, remember=True)
+
     def stop(self) -> None:
         """Para la feina: el fitxer que s'estava fent i els que esperaven tornen a la cua."""
         if self.running:
             self.stopping.set()
-            self.message = "Aturant…"
+            self.message = _("Aturant…")
 
     def pick_model_folder(self) -> str | None:
         if self.window is None:
@@ -296,7 +311,7 @@ class Backend:
         punct = bool(opts.get("punctuation", True))
         key = (model.id, punct)
         if self.pipe is None or self.pipe_key != key:
-            self.message = "Preparant els models (la primera vegada es baixen, pot trigar una estona)…"
+            self.message = _("Preparant els models (la primera vegada es baixen, pot trigar una estona)…")
             kwargs = {"engine": model.engine, "punctuation": punct}
             if model.model:
                 kwargs["model"] = model.model
@@ -316,7 +331,7 @@ class Backend:
         except Exception as e:  # sense models no es pot fer res
             with self.lock:
                 for it in todo:
-                    it.status, it.error = "error", f"No s'ha pogut carregar el model: {e}"
+                    it.status, it.error = "error", _("No s'ha pogut carregar el model: {e}", e=e)
             self.message = ""
             self.pipe, self.pipe_key = None, None
             traceback.print_exc()
@@ -328,7 +343,7 @@ class Backend:
                 if it not in self.items:   # l'han tret mentre esperava
                     continue
                 it.status, it.started = "working", time.monotonic()
-            self.message = f"Transcrivint {it.name}…"
+            self.message = ""  # la llista ja diu quin s'està fent
             try:
                 def progress(done, total, it=it):
                     if self.stopping.is_set():
@@ -349,7 +364,7 @@ class Backend:
                 with self.lock:
                     it.outputs, it.folder, it.duration = outs, str(folder), res.duration
                     it.status, it.progress = "done", 1.0
-                    it.note = speed_note(res.speed)
+                    it.speed = res.speed
             except Stopped:
                 with self.lock:
                     it.status, it.progress, it.started = "waiting", 0.0, None
@@ -358,9 +373,9 @@ class Backend:
                 traceback.print_exc()
                 with self.lock:
                     it.status, it.error = "error", (
-                        str(e) if isinstance(e, AudioError) else f"Error inesperat: {e.__class__.__name__}: {e}"
+                        str(e) if isinstance(e, AudioError) else _("Error inesperat: {e}", e=f"{e.__class__.__name__}: {e}")
                     )
-        self.message = "Aturat. Els que falten són a la cua." if self.stopping.is_set() else ""
+        self.message = _("Aturat. Els que falten són a la cua.") if self.stopping.is_set() else ""
         self.stopping.clear()
         self._release_later()
 
@@ -391,7 +406,10 @@ def free_name(folder: Path, stem: str, fmt: str) -> Path:
 
 def speed_note(speed: float) -> str:
     if speed >= 1.5:
-        return f"{speed:.0f}× més ràpid que el temps real"
+        return _("{speed}× més ràpid que el temps real", speed=f"{speed:.0f}")
     if speed >= 0.95:
-        return "més o menys al temps real"
-    return f"{1 / speed:.1f}× més lent que el temps real".replace(".", ",") if speed > 0 else ""
+        return _("més o menys al temps real")
+    if speed <= 0:
+        return ""
+    slow = f"{1 / speed:.1f}"
+    return _("{speed}× més lent que el temps real", speed=slow if i18n.lang() == "en" else slow.replace(".", ","))

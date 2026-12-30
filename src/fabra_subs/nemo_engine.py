@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .i18n import _
+
 import sys
 
 import os
@@ -22,11 +24,11 @@ def resolve_model_path(model: str) -> str:
         return str(Path(model).expanduser())
     from huggingface_hub import hf_hub_download, list_repo_files
 
-    repo, _, filename = model.partition(":")
+    repo, _sep, filename = model.partition(":")
     if not filename:
         nemos = [f for f in list_repo_files(repo) if f.endswith(".nemo")]
         if not nemos:
-            raise RuntimeError(f"El repositori {repo} no té cap fitxer .nemo.")
+            raise RuntimeError(_("El repositori {repo} no té cap fitxer .nemo.", repo=repo))
         filename = sorted(nemos)[0]
     return hf_hub_download(repo, filename)
 
@@ -42,9 +44,9 @@ class NemoTranscriber:
             import nemo.collections.asr as nemo_asr
         except ImportError as e:  # pragma: no cover
             raise RuntimeError(
-                "aquesta versió (.exe) només porta el motor ONNX: treu --engine nemo, o instal·la fabra-subs amb pip."
+                _("aquesta versió (.exe) només porta el motor ONNX: treu --engine nemo, o instal·la fabra-subs amb pip.")
                 if getattr(sys, "frozen", False)
-                else "Falta NeMo. Instal·la'l amb `pip install \"fabra-subs[nemo]\"` o fes servir --engine onnx."
+                else _("Falta NeMo. Instal·la'l amb `pip install \"fabra-subs[nemo]\"` o fes servir --engine onnx.")
             ) from e
 
         _quiet_nemo()

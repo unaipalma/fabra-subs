@@ -10,6 +10,8 @@ Els models es baixen de les releases de sherpa-onnx a GitHub.
 
 from __future__ import annotations
 
+from .i18n import _
+
 import hashlib
 import os
 import tarfile
@@ -46,7 +48,7 @@ def _download(url: str, dest: Path, sha256: str | None = None) -> Path:
                     digest.update(block)
             if digest.hexdigest() != sha256:
                 tmp.unlink()
-                raise RuntimeError(f"la baixada de {url} no és la que esperava (SHA-256 diferent)")
+                raise RuntimeError(_("la baixada de {url} no és la que esperava (SHA-256 diferent)", url=url))
         tmp.replace(dest)
     return dest
 

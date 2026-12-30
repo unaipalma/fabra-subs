@@ -15,10 +15,11 @@ import time
 import webbrowser
 
 from .. import __version__
+from ..i18n import _
 from .backend import Backend
 from .server import make_server, serve_in_background
 
-TITLE = "FABRA · Subtítols en català"
+TITLE = "FABRA · Subtítols en català"  # es tradueix en obrir-la
 IDLE_EXIT = 45  # segons sense la pestanya oberta abans de plegar (mode navegador)
 
 
@@ -55,7 +56,7 @@ def _window(backend: Backend, url: str) -> bool:
         doc.events.drop += DOMEventHandler(on_drop, True, True)
 
     try:
-        window = webview.create_window(TITLE, url, width=640, height=580, min_size=(520, 480),
+        window = webview.create_window(_(TITLE), url, width=640, height=580, min_size=(520, 480),
                                        background_color="#F4F4F5", text_select=False)
         backend.window = window
         icon = None
@@ -87,11 +88,16 @@ def main(argv: list[str] | None = None) -> None:
         print("finestra: OK")
         sys.exit(0)
 
-    ap = argparse.ArgumentParser(prog="fabra-subs-gui", description=TITLE)
-    ap.add_argument("--browser", action="store_true", help="obre-la al navegador en lloc d'una finestra pròpia")
-    ap.add_argument("--port", type=int, default=0, help="port local (per defecte, un de lliure)")
+    ap = argparse.ArgumentParser(prog="fabra-subs-gui", description=_(TITLE))
+    ap.add_argument("--browser", action="store_true", help=_("obre-la al navegador en lloc d'una finestra pròpia"))
+    ap.add_argument("--port", type=int, default=0, help=_("port local (per defecte, un de lliure)"))
+    ap.add_argument("--lang", choices=["ca", "es", "en"], default=None, help=argparse.SUPPRESS)
     ap.add_argument("--version", action="version", version=f"fabra-subs {__version__}")
     args = ap.parse_args(argv)
+    if args.lang:
+        from .. import i18n
+
+        i18n.set_lang(args.lang)
 
     backend = Backend(mode="browser" if args.browser else "window")
     server, url = make_server(backend, args.port)
@@ -100,7 +106,7 @@ def main(argv: list[str] | None = None) -> None:
     if not args.browser and _window(backend, url):
         return
     backend.mode = "browser"
-    print(f"FABRA Subtítols: {url}\n(tanca aquesta finestra o prem Ctrl+C per sortir)", file=sys.stderr)
+    print(_("FABRA Subtítols: {url}\n(tanca aquesta finestra o prem Ctrl+C per sortir)", url=url), file=sys.stderr)
     webbrowser.open(url)
     try:  # sense finestra no hi ha botó de tancar: quan la pestanya fa estona que no pregunta, plega
         while backend.running or time.monotonic() - backend.last_seen < IDLE_EXIT:

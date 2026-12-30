@@ -11,6 +11,96 @@ const FORMAT_INFO = {
   json: "Amb el temps de cada paraula",
 };
 
+// --- llengües ---------------------------------------------------------------------
+// La finestra pot anar en català, castellà o anglès (els subtítols sempre són de català).
+// El text català fa de clau; la llengua la diu el programa (state.lang) i es canvia a «Opcions».
+const T = {
+  "FABRA Subtítols": ["FABRA Subtítulos", "FABRA Subtitles"],
+  "Subtítols en català, fets al teu ordinador": ["Subtítulos en catalán, hechos en tu ordenador", "Catalan subtitles, made on your computer"],
+  "Opcions": ["Opciones", "Options"],
+  "Arrossega aquí un vídeo o un àudio": ["Arrastra aquí un vídeo o un audio", "Drop a video or audio file here"],
+  "Tria fitxers…": ["Elegir archivos…", "Choose files…"],
+  "Afegeix fitxers…": ["Añadir archivos…", "Add files…"],
+  "Treu els acabats": ["Quitar los terminados", "Clear finished"],
+  "Canvia les opcions": ["Cambiar las opciones", "Change the options"],
+  "Canvia…": ["Cambiar…", "Change…"],
+  "Deixa'ls anar": ["Suéltalos", "Drop them"],
+  "Fet": ["Hecho", "Done"],
+  "Formats": ["Formatos", "Formats"],
+  "Quins fitxers vols. En pots triar més d'un.": ["Qué archivos quieres. Puedes elegir más de uno.", "Which files you want. You can pick more than one."],
+  "Puntuació i majúscules": ["Puntuación y mayúsculas", "Punctuation and capitals"],
+  "Posa punts, comes i majúscules al text.": ["Pone puntos, comas y mayúsculas en el texto.", "Adds full stops, commas and capital letters."],
+  "Números en xifres": ["Números en cifras", "Numbers as figures"],
+  "«vint-i-tres» s'escriu 23.": ["«vint-i-tres» se escribe 23.", "«vint-i-tres» is written 23."],
+  "On es desen": ["Dónde se guardan", "Where they are saved"],
+  "Model": ["Modelo", "Model"],
+  "usuari/model de Hugging Face o carpeta": ["usuario/modelo de Hugging Face o carpeta", "Hugging Face user/model or folder"],
+  "Un altre model": ["Otro modelo", "Another model"],
+  "Un altre model…": ["Otro modelo…", "Another model…"],
+  "Carpeta…": ["Carpeta…", "Folder…"],
+  "Els subtítols sempre són de català.": ["Los subtítulos siempre son en catalán: el audio tiene que estar en catalán.", "Subtitles are always in Catalan: the audio must be in Catalan."],
+  "Vídeo, YouTube, Premiere, DaVinci, CapCut": ["Vídeo, YouTube, Premiere, DaVinci, CapCut", "Video, YouTube, Premiere, DaVinci, CapCut"],
+  "Web i reproductors HTML5": ["Web y reproductores HTML5", "Web and HTML5 players"],
+  "Text corregut, per llegir o editar": ["Texto seguido, para leer o editar", "Plain text, to read or edit"],
+  "Paraula a paraula, per a xarxes": ["Palabra a palabra, para redes", "Word by word, for social media"],
+  "Amb el temps de cada paraula": ["Con el tiempo de cada palabra", "With the timing of every word"],
+  "Transductor de NeMo en ONNX o Whisper de faster-whisper": ["Transductor de NeMo en ONNX o Whisper de faster-whisper", "NeMo transducer in ONNX, or Whisper in faster-whisper format"],
+  "En cua": ["En cola", "Queued"],
+  "Fent-ho": ["Haciéndolo", "Working"],
+  "Error": ["Error", "Error"],
+  "Pujant": ["Subiendo", "Uploading"],
+  "{n} fitxer": ["{n} archivo", "{n} file"],
+  "{n} fitxers": ["{n} archivos", "{n} files"],
+  ", {n} fet": [", {n} hecho", ", {n} done"],
+  ", {n} fets": [", {n} hechos", ", {n} done"],
+  "Esperant el seu torn": ["Esperando su turno", "Waiting its turn"],
+  "A punt per fer": ["Listo para hacer", "Ready"],
+  "Baixa {name}": ["Descarga {name}", "Download {name}"],
+  "{name} · obre la carpeta": ["{name} · abre la carpeta", "{name} · open the folder"],
+  "Obre la carpeta": ["Abrir la carpeta", "Open the folder"],
+  "Carpeta": ["Carpeta", "Folder"],
+  "Treu de la llista": ["Quitar de la lista", "Remove from the list"],
+  "Treu {name} de la llista": ["Quitar {name} de la lista", "Remove {name} from the list"],
+  "Treballant…": ["Trabajando…", "Working…"],
+  "Fes els subtítols": ["Hacer los subtítulos", "Make subtitles"],
+  "Aturant…": ["Deteniendo…", "Stopping…"],
+  "Atura": ["Detener", "Stop"],
+  "{n} de {total}": ["{n} de {total}", "{n} of {total}"],
+  "Tot fet.": ["Todo hecho.", "All done."],
+  "Al costat de cada fitxer": ["Junto a cada archivo", "Next to each file"],
+  "Els subtítols es fan aquí mateix, sense internet, i es desen a {where}.": ["Los subtítulos se hacen aquí mismo, sin internet, y se guardan en {where}. El audio tiene que estar en catalán.", "Subtitles are made right here, offline, and saved in {where}. The audio must be in Catalan."],
+  "Els subtítols es fan aquí mateix, sense internet, i es desen al costat del fitxer.": ["Los subtítulos se hacen aquí mismo, sin internet, y se guardan junto al archivo. El audio tiene que estar en catalán.", "Subtitles are made right here, offline, and saved next to the file. The audio must be in Catalan."],
+  "Cap format": ["Ningún formato", "No format"],
+  "Puntuació": ["Puntuación", "Punctuation"],
+  "Xifres": ["Cifras", "Figures"],
+  "queden uns {n} s": ["quedan unos {n} s", "about {n} s left"],
+  "queden uns {n} min": ["quedan unos {n} min", "about {n} min left"],
+  "S'ha perdut la connexió amb el programa. Torna'l a obrir.": ["Se ha perdido la conexión con el programa. Vuelve a abrirlo.", "Lost the connection to the program. Please open it again."],
+};
+let LANG = "ca";
+function t(text, vars) {
+  const pair = LANG === "ca" ? null : T[text];
+  let out = pair ? pair[LANG === "es" ? 0 : 1] : text;
+  if (vars) for (const [k, v] of Object.entries(vars)) out = out.replaceAll(`{${k}}`, v);
+  return out;
+}
+// Els textos fixos de la pàgina porten data-t (el text) o data-t-title / data-t-placeholder.
+function applyLang() {
+  document.documentElement.lang = LANG;
+  for (const e of document.querySelectorAll("[data-t]")) {
+    if (!e.dataset.ca) e.dataset.ca = e.textContent;
+    e.textContent = t(e.dataset.ca);
+  }
+  for (const e of document.querySelectorAll("[data-t-title]")) {
+    e.title = t(e.dataset.tTitle);
+    if (e.hasAttribute("aria-label")) e.setAttribute("aria-label", e.title);
+  }
+  for (const e of document.querySelectorAll("[data-t-placeholder]")) {
+    e.placeholder = t(e.dataset.tPlaceholder);
+    e.setAttribute("aria-label", t("Un altre model"));
+  }
+}
+
 let state = null;
 let uploads = [];          // fitxers que s'estan pujant (només al navegador)
 let prefs = loadPrefs();
@@ -54,7 +144,7 @@ function buildOptions() {
     o.title = m.note;
     sel.append(o);
   }
-  const other = el("option", null, "Un altre model…");
+  const other = el("option", null, t("Un altre model…"));
   other.value = "custom";
   sel.append(other);
   if (prefs.model !== "custom" && !state.models.some((m) => m.id === prefs.model)) prefs.model = state.models[0].id;
@@ -64,7 +154,7 @@ function buildOptions() {
   const showCustom = () => {
     $("customRow").hidden = sel.value !== "custom";
     const m = state.models.find((x) => x.id === sel.value);
-    $("modelNote").textContent = m ? m.note : "Transductor de NeMo en ONNX o Whisper de faster-whisper";
+    $("modelNote").textContent = m ? m.note : t("Transductor de NeMo en ONNX o Whisper de faster-whisper");
   };
   showCustom();
   sel.onchange = () => { prefs.model = sel.value; savePrefs(); showCustom(); paintSummary(); if (sel.value === "custom") custom.focus(); };
@@ -81,7 +171,7 @@ function buildOptions() {
     const b = el("button", "fmt", f.toUpperCase());
     b.type = "button";
     b.dataset.fmt = f;
-    b.title = FORMAT_INFO[f] || "";
+    b.title = t(FORMAT_INFO[f] || "");
     b.onclick = () => {
       const on = prefs.formats.includes(f);
       prefs.formats = on ? prefs.formats.filter((x) => x !== f) : [...prefs.formats, f];
@@ -96,7 +186,24 @@ function buildOptions() {
     $(id).checked = !!prefs[key];
     $(id).onchange = () => { prefs[key] = $(id).checked; savePrefs(); paintSummary(); };
   }
-  document.title = "FABRA Subtítols " + state.version;
+  document.title = t("FABRA Subtítols") + " " + state.version;
+
+  const langSel = $("lang");
+  langSel.replaceChildren();
+  for (const l of state.langs) {
+    const o = el("option", null, l.name);
+    o.value = l.id;
+    langSel.append(o);
+  }
+  langSel.value = LANG;
+  langSel.onchange = async () => {
+    const r = await api("set_lang", { lang: langSel.value });
+    LANG = r.lang || langSel.value;
+    await refresh();
+    applyLang();
+    buildOptions();
+    render();
+  };
 }
 
 function paintFormats() {
@@ -111,7 +218,7 @@ const ICONS = {
   audio: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>',
   folder: '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
 };
-const PILL = { waiting: "En cua", working: "Fent-ho", done: "Fet", error: "Error", uploading: "Pujant" };
+const PILL = { waiting: "En cua", working: "Fent-ho", done: "Fet", error: "Error", uploading: "Pujant" };  // es tradueixen amb t()
 
 function icon(name, cls) {
   const s = el("span", cls);
@@ -121,8 +228,8 @@ function icon(name, cls) {
 
 function left(seconds) {
   if (seconds == null) return "";
-  if (seconds < 60) return `queden uns ${Math.max(5, Math.round(seconds / 5) * 5)} s`;
-  return `queden uns ${Math.round(seconds / 60)} min`;
+  if (seconds < 60) return t("queden uns {n} s", { n: Math.max(5, Math.round(seconds / 5) * 5) });
+  return t("queden uns {n} min", { n: Math.round(seconds / 60) });
 }
 
 function render() {
@@ -132,7 +239,8 @@ function render() {
   $("listWrap").hidden = items.length === 0;
   const pending = items.filter((i) => i.status === "waiting" || i.status === "error").length;
   const done = items.filter((i) => i.status === "done").length;
-  $("count").textContent = `${items.length} ${items.length === 1 ? "fitxer" : "fitxers"}` + (done ? `, ${done} ${done === 1 ? "fet" : "fets"}` : "");
+  $("count").textContent = t(items.length === 1 ? "{n} fitxer" : "{n} fitxers", { n: items.length })
+    + (done ? t(done === 1 ? ", {n} fet" : ", {n} fets", { n: done }) : "");
   $("clear").hidden = !items.some((i) => i.status === "done" || i.status === "error");
 
   const list = $("list");
@@ -158,11 +266,11 @@ function render() {
     } else if (it.status === "done") {
       sub.append(el("span", null, [fmtTime(it.duration), it.note].filter(Boolean).join(" · ")));
     } else if (it.status === "error") {
-      const e = el("span", "err", it.error || "Error");
+      const e = el("span", "err", it.error || t("Error"));
       e.title = it.error || "";
       sub.append(e);
     } else {
-      sub.append(el("span", null, state.running ? "Esperant el seu torn" : "A punt per fer"));
+      sub.append(el("span", null, t(state.running ? "Esperant el seu torn" : "A punt per fer")));
     }
     meta.append(sub);
     li.append(meta);
@@ -172,11 +280,11 @@ function render() {
       for (const name of it.outputs) {
         const a = el("a", "out", name.split(".").pop().toUpperCase());
         if (browser) {
-          a.title = "Baixa " + name;
+          a.title = t("Baixa {name}", { name });
           a.href = `/api/download?id=${it.id}&f=${encodeURIComponent(name)}&t=${encodeURIComponent(TOKEN)}`;
           a.download = name;
         } else {
-          a.title = name + " · obre la carpeta";
+          a.title = t("{name} · obre la carpeta", { name });
           a.href = "#";
           a.onclick = (e) => { e.preventDefault(); api("open_folder", { id: it.id }); };
         }
@@ -185,18 +293,18 @@ function render() {
       if (!browser) {
         const f = el("button", "out folder");
         f.type = "button";
-        f.title = it.folder || "Obre la carpeta";
-        f.append(icon("folder"), document.createTextNode("Carpeta"));
+        f.title = it.folder || t("Obre la carpeta");
+        f.append(icon("folder"), document.createTextNode(t("Carpeta")));
         f.onclick = () => api("open_folder", { id: it.id });
         right.append(f);
       }
     }
-    right.append(el("span", "pill " + it.status, PILL[it.status] || it.status));
+    right.append(el("span", "pill " + it.status, PILL[it.status] ? t(PILL[it.status]) : it.status));
     if (it.status !== "working" && it.status !== "uploading") {
       const x = el("button", "x", "×");
       x.type = "button";
-      x.title = "Treu de la llista";
-      x.setAttribute("aria-label", "Treu " + it.name + " de la llista");
+      x.title = t("Treu de la llista");
+      x.setAttribute("aria-label", t("Treu {name} de la llista", { name: it.name }));
       x.onclick = () => api("remove", { id: it.id }).then(refresh);
       right.append(x);
     }
@@ -207,27 +315,27 @@ function render() {
   const running = state.running || uploads.length > 0;
   $("bottom").hidden = items.length === 0 && !flash && !state.message;
   $("start").disabled = running || pending === 0;
-  $("start").textContent = state.running ? "Treballant…" : "Fes els subtítols";
+  $("start").textContent = t(state.running ? "Treballant…" : "Fes els subtítols");
   $("stop").hidden = !state.running;
   $("stop").disabled = !!state.stopping;
-  $("stop").textContent = state.stopping ? "Aturant…" : "Atura";
+  $("stop").textContent = t(state.stopping ? "Aturant…" : "Atura");
   const status = $("status");
   status.classList.remove("err");
   if (flash) { status.textContent = flash; status.classList.add("err"); }
-  else if (state.message && !state.message.startsWith("Transcrivint")) status.textContent = state.message;
+  else if (state.message) status.textContent = state.message;
   else if (state.running) {
     const n = items.filter((i) => i.status === "done").length;
     const total = items.filter((i) => ["done", "working", "waiting"].includes(i.status)).length;
-    status.textContent = `${Math.min(n + 1, total)} de ${total}`;
-  } else status.textContent = pending === 0 && done ? "Tot fet." : "";
+    status.textContent = t("{n} de {total}", { n: Math.min(n + 1, total), total });
+  } else status.textContent = pending === 0 && done ? t("Tot fet.") : "";
 
   const where = state.out_dir || (browser ? state.out_default : null);
-  $("folder").textContent = where || "Al costat de cada fitxer";
+  $("folder").textContent = where || t("Al costat de cada fitxer");
   $("folder").title = where || "";
-  $("changeFolder").textContent = browser ? "Obre la carpeta" : state.out_dir ? "Al costat de cada fitxer" : "Canvia…";
+  $("changeFolder").textContent = t(browser ? "Obre la carpeta" : state.out_dir ? "Al costat de cada fitxer" : "Canvia…");
   $("dropNote").textContent = where
-    ? `Els subtítols es fan aquí mateix, sense internet, i es desen a ${where}.`
-    : "Els subtítols es fan aquí mateix, sense internet, i es desen al costat del fitxer.";
+    ? t("Els subtítols es fan aquí mateix, sense internet, i es desen a {where}.", { where })
+    : t("Els subtítols es fan aquí mateix, sense internet, i es desen al costat del fitxer.");
   paintSummary();
 }
 
@@ -236,12 +344,12 @@ function paintSummary() {
   if (!state) return;
   const chips = $("chips");
   chips.replaceChildren();
-  if (!prefs.formats.length) chips.append(el("span", "chip warn", "Cap format"));
+  if (!prefs.formats.length) chips.append(el("span", "chip warn", t("Cap format")));
   for (const f of state.formats) if (prefs.formats.includes(f)) chips.append(el("span", "chip fmt-chip", f.toUpperCase()));
-  if (prefs.punctuation) chips.append(el("span", "chip", "Puntuació"));
-  if (prefs.digits) chips.append(el("span", "chip", "Xifres"));
+  if (prefs.punctuation) chips.append(el("span", "chip", t("Puntuació")));
+  if (prefs.digits) chips.append(el("span", "chip", t("Xifres")));
   const m = state.models.find((x) => x.id === prefs.model);
-  chips.append(el("span", "chip", m ? m.name : prefs.custom || "Un altre model"));
+  chips.append(el("span", "chip", m ? m.name : prefs.custom || t("Un altre model")));
   if (state.out_dir) chips.append(el("span", "chip", state.out_dir));
 }
 
@@ -256,7 +364,7 @@ async function refresh() {
   try {
     state = await api("state");
   } catch {
-    $("status").textContent = "S'ha perdut la connexió amb el programa. Torna'l a obrir.";
+    $("status").textContent = t("S'ha perdut la connexió amb el programa. Torna'l a obrir.");
     $("status").classList.add("err");
     return;
   }
@@ -341,6 +449,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
   await refresh();
   if (state) {
+    LANG = state.lang || "ca";
+    applyLang();
     buildOptions();
     render();
   }

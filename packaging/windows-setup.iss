@@ -1,4 +1,4 @@
-; Instal·lador de fabra-subs per a Windows (Inno Setup 6).
+﻿; Instal·lador de fabra-subs per a Windows (Inno Setup 6).
 ;   iscc /DVersio=0.3.2 packaging\windows-setup.iss
 ; No demana administrador: s'instal·la a la carpeta de l'usuari i afegeix «fabra-subs» al PATH de l'usuari.
 
@@ -24,14 +24,30 @@ UninstallDisplayIcon={app}\FABRA-Subtitols.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; L'idioma de Windows tria el de l'instal·lador (català, castellà o anglès), i l'instal·lador el deixa
+; triat també per al programa.
 LicenseFile=llicencia-ca.txt
+ShowLanguageDialog=auto
 
 [Languages]
-Name: "ca"; MessagesFile: "compiler:Languages\Catalan.isl"
+Name: "ca"; MessagesFile: "compiler:Languages\Catalan.isl"; LicenseFile: "llicencia-ca.txt"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "llicencia-es.txt"
+Name: "en"; MessagesFile: "compiler:Default.isl"; LicenseFile: "license-en.txt"
+
+[CustomMessages]
+ca.Drecera=Crea una drecera a l'escriptori
+es.Drecera=Crear un acceso directo en el escritorio
+en.Drecera=Create a desktop shortcut
+ca.Terminal=Afegeix l'ordre fabra-subs a la terminal
+es.Terminal=Añadir la orden fabra-subs a la terminal
+en.Terminal=Add the fabra-subs command to the terminal
+ca.Obre=Obre FABRA Subtítols
+es.Obre=Abrir FABRA Subtítulos
+en.Obre=Open FABRA Subtitles
 
 [Tasks]
-Name: "escriptori"; Description: "Crea una drecera a l'escriptori"; Flags: unchecked
-Name: "path"; Description: "Afegeix l'ordre fabra-subs a la terminal"
+Name: "escriptori"; Description: "{cm:Drecera}"; Flags: unchecked
+Name: "path"; Description: "{cm:Terminal}"
 
 [Files]
 Source: "..\dist\fabra-subs\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -41,7 +57,7 @@ Name: "{autoprograms}\FABRA Subtítols"; Filename: "{app}\FABRA-Subtitols.exe"
 Name: "{autodesktop}\FABRA Subtítols"; Filename: "{app}\FABRA-Subtitols.exe"; Tasks: escriptori
 
 [Run]
-Filename: "{app}\FABRA-Subtitols.exe"; Description: "Obre FABRA Subtítols"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\FABRA-Subtitols.exe"; Description: "{cm:Obre}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const EnvKey = 'Environment';
@@ -69,9 +85,23 @@ begin
   end;
 end;
 
+// El programa agafa l'idioma de %APPDATA%\fabra-subs\config.json (el mateix fitxer que fa servir quan es
+// canvia a la finestra). Només s'hi escriu si encara no n'hi ha cap: no es trepitja una tria anterior.
+procedure DesaIdioma;
+var Dir, Fitxer: string;
+begin
+  Dir := ExpandConstant('{userappdata}\fabra-subs');
+  Fitxer := Dir + '\config.json';
+  if not FileExists(Fitxer) then begin
+    ForceDirectories(Dir);
+    SaveStringToFile(Fitxer, '{"lang": "' + ActiveLanguage + '"}', False);
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var Path, App: string;
 begin
+  if CurStep = ssPostInstall then DesaIdioma;
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('path') then begin
     App := ExpandConstant('{app}');
     if not RegQueryStringValue(HKCU, EnvKey, 'Path', Path) then Path := '';

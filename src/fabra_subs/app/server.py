@@ -103,6 +103,8 @@ def make_server(backend: Backend, port: int = 0) -> tuple[ThreadingHTTPServer, s
             if action == "start":
                 err = backend.start(args)
                 self._json({"error": err} if err else {"ok": True})
+            elif action == "set_lang":
+                self._json({"lang": backend.set_lang(str(args.get("lang", "")))})
             elif action == "stop":
                 backend.stop()
                 self._json({"ok": True})

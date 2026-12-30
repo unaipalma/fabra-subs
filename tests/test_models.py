@@ -57,7 +57,20 @@ def test_installer_license_is_in_catalan_and_keeps_the_original():
     text = (ROOT / "packaging" / "llicencia-ca.txt").read_text(encoding="utf-8-sig")
     assert text.startswith("FABRA Subtítols") and "RESUM EN CATALÀ" in text
     assert text.endswith((ROOT / "LICENSE").read_text(encoding="utf-8"))
-    assert "LicenseFile=llicencia-ca.txt" in (ROOT / "packaging" / "windows-setup.iss").read_text(encoding="utf-8")
+    iss = (ROOT / "packaging" / "windows-setup.iss").read_text(encoding="utf-8-sig")
+    assert "LicenseFile=llicencia-ca.txt" in iss
+
+
+def test_installer_speaks_catalan_spanish_and_english():
+    iss = (ROOT / "packaging" / "windows-setup.iss").read_bytes()
+    assert iss.startswith(b"\xef\xbb\xbf")  # amb BOM, perquè Inno Setup llegeixi bé els accents
+    iss = iss.decode("utf-8-sig")
+    for lang, lic in (("ca", "llicencia-ca.txt"), ("es", "llicencia-es.txt"), ("en", "license-en.txt")):
+        assert f'Name: "{lang}"' in iss and f'LicenseFile: "{lic}"' in iss
+        text = (ROOT / "packaging" / lic).read_text(encoding="utf-8-sig")
+        assert text.endswith((ROOT / "LICENSE").read_text(encoding="utf-8"))
+        for key in ("Drecera", "Terminal", "Obre"):
+            assert f"{lang}.{key}=" in iss
 
 
 def test_whisper_pieces_become_whole_words():

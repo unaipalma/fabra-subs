@@ -15,6 +15,8 @@ coma F1 0,75; noms propis a mitja frase F1 0,81. Vegeu el README.
 
 from __future__ import annotations
 
+from .i18n import _
+
 import json
 import os
 import re
@@ -37,14 +39,14 @@ def _resolve(model: str, onnx_name: str) -> tuple[Path, Path]:
     if not local.is_dir():
         from .hub import snapshot
 
-        repo, _, sub = model.partition(":")
+        repo, _sep, sub = model.partition(":")
         prefix = f"{sub}/" if sub else ""
         root = snapshot(repo, [f"{prefix}{onnx_name}", f"{prefix}tokenizer.json", f"{prefix}config.json"],
                         "el model de puntuació" if "punct" in onnx_name else "el model de majúscules")
         local = root / sub if sub else root
     onnx = local / onnx_name
     if not onnx.is_file():
-        raise RuntimeError(f"No trobo {onnx_name} a {local}")
+        raise RuntimeError(_("No trobo {name} a {local}", name=onnx_name, local=local))
     return local, onnx
 
 
